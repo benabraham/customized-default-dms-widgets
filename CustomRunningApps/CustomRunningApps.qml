@@ -832,6 +832,7 @@ BasePill {
                         property var toplevelData: isGrouped ? (groupWindows[0]?.toplevel ?? null) : modelData
                         property bool isFocused: isGrouped ? (root.focusedAppId === appId) : (toplevelData ? toplevelData.activated : false)
                         property string appId: modelData?.appId ?? ""
+                        readonly property string coreIcon: AppSearchService.windowIcon(appId, toplevelData)
                         // Raw title from compositor (updates immediately, may flash briefly)
                         readonly property string rawTitle: {
                             const title = toplevelData ? (toplevelData.title || "(Unnamed)") : "(Unnamed)";
@@ -1065,18 +1066,20 @@ BasePill {
                                 source: {
                                     root._desktopEntriesUpdateTrigger;
                                     root._appIdSubstitutionsTrigger;
+                                    if (coreIcon)
+                                        return IconThemeService.bareIcon(coreIcon);
                                     if (!appId)
                                         return "";
                                     const moddedId = Paths.moddedAppId(appId);
                                     const desktopEntry = DesktopEntries.heuristicLookup(moddedId);
-                                    return Paths.getAppIcon(moddedId, desktopEntry);
+                                    return IconThemeService.bareIcon(Paths.getAppIcon(moddedId, desktopEntry));
                                 }
                                 smooth: true
                                 mipmap: true
                                 asynchronous: true
                                 visible: status === Image.Ready
                                 opacity: delegateItem.isMinimized ? 0.4 : 1
-                                layer.enabled: Paths.isDmsAppId(appId)
+                                layer.enabled: !coreIcon && Paths.isDmsAppId(appId)
                                 layer.smooth: true
                                 layer.mipmap: true
                                 layer.effect: MultiEffect {
@@ -1390,6 +1393,7 @@ BasePill {
                     property var toplevelData: isGrouped ? (groupWindows[0]?.toplevel ?? null) : modelData
                     property bool isFocused: isGrouped ? (root.focusedAppId === appId) : (toplevelData ? toplevelData.activated : false)
                     property string appId: modelData?.appId ?? ""
+                    readonly property string coreIcon: AppSearchService.windowIcon(appId, toplevelData)
                     readonly property string rawTitle: {
                         const title = toplevelData ? (toplevelData.title || "(Unnamed)") : "(Unnamed)";
                         if (!root.stripAppName)
@@ -1514,17 +1518,19 @@ BasePill {
                             source: {
                                 root._desktopEntriesUpdateTrigger;
                                 root._appIdSubstitutionsTrigger;
+                                if (coreIcon)
+                                    return IconThemeService.bareIcon(coreIcon);
                                 if (!effectiveAppId)
                                     return "";
                                 const desktopEntry = DesktopEntries.heuristicLookup(effectiveAppId);
-                                return Paths.getAppIcon(effectiveAppId, desktopEntry);
+                                return IconThemeService.bareIcon(Paths.getAppIcon(effectiveAppId, desktopEntry));
                             }
                             smooth: true
                             mipmap: true
                             asynchronous: true
                             visible: status === Image.Ready
                             opacity: delegateItem.isMinimized ? 0.4 : 1
-                            layer.enabled: Paths.isDmsAppId(appId)
+                            layer.enabled: !coreIcon && Paths.isDmsAppId(appId)
                             layer.smooth: true
                             layer.mipmap: true
                             layer.effect: MultiEffect {

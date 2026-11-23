@@ -4,13 +4,33 @@ Modified copies of DMS built-in widgets. The code is copied from DankMaterialShe
 
 ## Upstream Revision
 
-**Last synced:** 2026-11-19
-**Base commit:** `35657a5f` (osd: bound the osd and toast surfaces to their content (#4329)) — `upstream/master` tip
+**Last synced:** 2026-11-23
+**Base commit:** `ead2e740` (feat(cc): ship a 7 column default layout) — `upstream/master` tip
 **Repository:** https://github.com/AvengeMedia/DankMaterialShell
 
-> Local clone lives at `~/code/_forks/DankMaterialShell` (branch `feature/ddc-controls`, HEAD `04cde073` = `upstream/master` tip `35657a5f` + 15 fork commits). The running shell is `qs -p ~/code/_forks/DankMaterialShell/quickshell`, i.e. that working tree, launched through `~/.local/bin/dms` (`dms-shell-2.2-beta+date=2026-11-19_04cde07`), so every upstream API is in it. The Nix *profile* (`/etc/profiles/per-user/srb/bin/dms`) still ships only the Go CLI — `~/.local/bin` has to stay ahead of the profile on `PATH`.
+> Local clone lives at `~/code/_forks/DankMaterialShell` (branch `feature/ddc-controls`, HEAD `3fb0da56` = `upstream/master` tip `ead2e740` + 20 fork commits). The running shell is `qs -p ~/code/_forks/DankMaterialShell/quickshell`, i.e. that working tree, launched through `~/.local/bin/dms` (`dms-shell-2.2-beta+date=2026-11-23_3fb0da5`), so every upstream API is in it. The Nix *profile* (`/etc/profiles/per-user/srb/bin/dms`) still ships only the Go CLI — `~/.local/bin` has to stay ahead of the profile on `PATH`.
 
-### Applied in this sync (since `964c364d`)
+### Applied in this sync (since `35657a5f`)
+
+Three upstream commits touch four forked widgets. None touch Media, NetworkMonitor or
+`AudioVisualization.qml`.
+
+- **CustomFocusedApp, CustomRunningApps, CustomWorkspaceSwitcher** — `aa3223d3` / `6a6c5f74`
+  (Dux Icons): `coreIcon = AppSearchService.windowIcon(appId, window)` wins over
+  `Paths.getAppIcon`, and the DMS-icon colorize layer is skipped when it is set. FocusedApp and
+  RunningApps wrap the source in `IconThemeService.bareIcon()` (badge-free icon), as upstream;
+  WorkspaceSwitcher does not, as upstream. Also applied to FocusedApp's custom horizontal icon
+  and to both RunningApps delegate branches.
+- **CustomSystemTrayBar** — `29516389` moves the two `DPopout`s into their own files, loaded with
+  `setSource(..., { tray: root })`. Upstream's files type `tray` as `SystemTrayBar`, which our root
+  is not, so the plugin carries its own `TrayOverflowPopout.qml` / `TrayMenuPopout.qml` with
+  `required property var tray`. The root exposes upstream's `overflowContent`, `trayMenuContent`,
+  `trayMenuWidth/Height`, `trayMenuOpenedByHover`.
+- **CustomFocusedApp** — same commit: the context menu Loader uses a `source` URL plus a
+  `Connections` for `popoutClosed`. Upstream's relative `"FocusedWindowContextMenu.qml"` would
+  resolve to the plugin dir, so ours uses `Quickshell.shellPath("Modules/DBar/Widgets/...")`.
+
+### Applied in the 2026-11-19 sync (since `964c364d`)
 
 83 upstream commits; three touch four forked widgets. None touch FocusedApp, RunningApps or
 `AudioVisualization.qml`. `MediaLyricLine` changed internally only (same properties we set).

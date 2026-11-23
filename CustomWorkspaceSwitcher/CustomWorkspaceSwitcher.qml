@@ -126,13 +126,14 @@ Item {
             const keyBase = (w.app_id || w.appId || w.class || w.windowClass || "unknown");
             const moddedId = Paths.moddedAppId(keyBase);
             // Custom: never group icons - each window gets its own entry
+            const coreIcon = AppSearchService.windowIcon(keyBase, w);
             const key = `${moddedId}_${i}`;
 
             if (!byApp[key]) {
-                const isQuickshell = Paths.isDmsAppId(keyBase);
+                const isQuickshell = !coreIcon && Paths.isDmsAppId(keyBase);
                 const isSteamApp = Paths.isSteamApp(moddedId);
                 const desktopEntry = DesktopEntries.heuristicLookup(moddedId);
-                const icon = Paths.getAppIcon(moddedId, desktopEntry);
+                const icon = coreIcon || Paths.getAppIcon(moddedId, desktopEntry);
                 const appName = Paths.getAppName(moddedId, desktopEntry);
                 byApp[key] = {
                     "type": "icon",

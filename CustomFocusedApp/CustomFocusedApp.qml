@@ -28,6 +28,7 @@ BasePill {
     readonly property real effectiveHorizontalInnerWidth: Math.max(0, effectiveHorizontalWidth - horizontalPadding * 2)
     property Toplevel activeWindow: null
     property var activeDesktopEntry: null
+    readonly property string coreIcon: AppSearchService.windowIcon(activeWindow?.appId, activeWindow)
     property bool isHovered: mouseArea.containsMouse
     property bool stripAppName: PluginService.loadPluginData("CustomFocusedApp", "stripAppName", true)
     property real appIconSize: PluginService.loadPluginData("CustomFocusedApp", "appIconSize", 28)
@@ -199,12 +200,12 @@ BasePill {
                 source: {
                     if (!activeWindow || !activeWindow.appId)
                         return "";
-                    return Paths.getAppIcon(activeWindow.appId, activeDesktopEntry);
+                    return IconThemeService.bareIcon(root.coreIcon || Paths.getAppIcon(activeWindow.appId, activeDesktopEntry));
                 }
                 smooth: true
                 mipmap: true
                 asynchronous: true
-                layer.enabled: activeWindow && Paths.isDmsAppId(activeWindow.appId)
+                layer.enabled: activeWindow && !root.coreIcon && Paths.isDmsAppId(activeWindow.appId)
                 layer.smooth: true
                 layer.mipmap: true
                 layer.effect: MultiEffect {
@@ -268,7 +269,7 @@ BasePill {
                     width: root.appIconSize
                     height: root.appIconSize
                     visible: activeWindow && status === Image.Ready
-                    source: activeWindow && activeWindow.appId ? Paths.getAppIcon(activeWindow.appId, activeDesktopEntry) : ""
+                    source: activeWindow && activeWindow.appId ? IconThemeService.bareIcon(root.coreIcon || Paths.getAppIcon(activeWindow.appId, activeDesktopEntry)) : ""
                     smooth: true
                     mipmap: true
                     asynchronous: true
@@ -435,8 +436,14 @@ BasePill {
     Loader {
         id: focusedWindowPopoutLoader
         active: false
-        sourceComponent: FocusedWindowContextMenu {
-            onPopoutClosed: root.updateActiveWindow()
+        // Custom: upstream's relative "FocusedWindowContextMenu.qml" would resolve to this plugin's dir
+        source: Quickshell.shellPath("Modules/DBar/Widgets/FocusedWindowContextMenu.qml")
+    }
+
+    Connections {
+        target: focusedWindowPopoutLoader.item
+        function onPopoutClosed() {
+            root.updateActiveWindow();
         }
     }
 
