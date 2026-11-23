@@ -102,6 +102,13 @@ PluginSettings {
         defaultValue: false
     }
 
+    ToggleSetting {
+        settingKey: "showSpecialWorkspaces"
+        label: "Show Scratchpads"
+        description: "Scratchpads that hold windows appear last; click to show or hide their windows"
+        defaultValue: false
+    }
+
     SelectionSetting {
         settingKey: "indicatorStyle"
         label: "Indicator Style"

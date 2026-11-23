@@ -96,7 +96,7 @@ Item {
         showAllTags: root.opt("dwlShowAllTags")
         showPadding: root.opt("showWorkspacePadding")
         paddingCount: root.opt("workspacePaddingCount")
-        showSpecial: root.opt("showSpecialWorkspaces")
+        showSpecial: root.showScratchpads
         reverseScrolling: root.opt("reverseScrolling")
     }
 
@@ -143,6 +143,8 @@ Item {
                     "active": !!(w.activated || w.is_focused),
                     "count": 1,
                     "windowId": w.address || w.id,
+                    // Custom: shown with the ScratchpadMark dot
+                    "scratchpad": CompositorService.windowScratchpadName(w) !== "",
                     "fallbackText": appName || ""
                 };
             } else {
@@ -187,6 +189,8 @@ Item {
     property real roundnessValue: PluginService.loadPluginData("CustomWorkspaceSwitcher", "indicatorRoundness", 50)
     readonly property real roundness: roundnessCustom ? roundnessValue : -1
     property bool compactIndicators: PluginService.loadPluginData("CustomWorkspaceSwitcher", "indicatorCompact", false)
+    // Custom: upstream's "Show scratchpads" widget option, kept in PluginService like the rest
+    property bool showScratchpads: PluginService.loadPluginData("CustomWorkspaceSwitcher", "showSpecialWorkspaces", false)
     // Only the cross-axis ratios apply: the main-axis sizing (compact/active ratios, icon ratios) is ours
     readonly property real slimRatio: BarMetrics.indicatorRatio(indicatorStyle, "slim", compactIndicators)
     readonly property real activeSlimRatio: BarMetrics.indicatorRatio(indicatorStyle, "activeSlim", compactIndicators)
@@ -276,6 +280,7 @@ Item {
             root.roundnessCustom = PluginService.loadPluginData("CustomWorkspaceSwitcher", "indicatorRoundnessCustom", false);
             root.roundnessValue = PluginService.loadPluginData("CustomWorkspaceSwitcher", "indicatorRoundness", 50);
             root.compactIndicators = PluginService.loadPluginData("CustomWorkspaceSwitcher", "indicatorCompact", false);
+            root.showScratchpads = PluginService.loadPluginData("CustomWorkspaceSwitcher", "showSpecialWorkspaces", false);
             root.activeColorMode = PluginService.loadPluginData("CustomWorkspaceSwitcher", "activeColorMode", "primary");
             root.activeOpacity = parseFloat(PluginService.loadPluginData("CustomWorkspaceSwitcher", "activeOpacity", "100"));
             root.activeTextColorMode = PluginService.loadPluginData("CustomWorkspaceSwitcher", "activeTextColorMode", "auto");
@@ -338,6 +343,9 @@ Item {
     function getWorkspaceIndex(modelData, index) {
         if (modelData?.placeholder === true)
             return index + 1;
+        // Custom: scratchpads have no number, and their name ("special") is not a label; the inbox icon stands alone
+        if (modelData?.special === true)
+            return "";
 
         let workspaceName = "";
         if (root.opt("showWorkspaceName")) {
@@ -611,6 +619,8 @@ Item {
                     };
                 }
                 readonly property bool loadedHasIcon: loadedIconData !== null
+                // Custom: scratchpad records never show their name
+                readonly property bool hasWorkspaceName: root.opt("showWorkspaceName") && record?.name && record.name !== "" && record.special !== true
                 property var loadedIcons: []
 
                 readonly property int stableIconCount: {
@@ -1136,6 +1146,14 @@ Item {
                                         height: modelData.active ? root.wsAppIconActive : root.wsAppIconNormal
                                         readonly property var windowId: modelData.windowId
 
+                                        ScratchpadMark {
+                                            visible: modelData.scratchpad === true
+                                            iconSize: rowAppIcon.width
+                                            anchors.right: rowAppIcon.right
+                                            anchors.bottom: rowAppIcon.bottom
+                                            z: 2
+                                        }
+
                                         IconImage {
                                             id: rowAppIcon
                                             // Custom: dynamic icon size
@@ -1237,7 +1255,7 @@ Item {
                                     spacing: 0
 
                                     StyledText {
-                                        visible: root.opt("showWorkspaceIndex") || root.opt("showWorkspaceName")
+                                        visible: (root.opt("showWorkspaceIndex") || root.opt("showWorkspaceName")) && record?.special !== true
                                         text: root.getWorkspaceIndex(record, index)
                                         // Custom: per-state text colors
                                         color: isActive ? activeTextColor : isUrgent ? urgentTextColor : isPlaceholder ? Theme.surfaceTextAlpha : isOccupied ? occupiedTextColor : unfocusedTextColor
@@ -1309,6 +1327,14 @@ Item {
                                                     visible: root.debugMode
                                                     anchors.fill: parent
                                                     color: modelData.active ? "red" : "blue"
+                                                }
+
+                                                ScratchpadMark {
+                                                    visible: modelData.scratchpad === true
+                                                    iconSize: colAppIcon.width
+                                                    anchors.right: colAppIcon.right
+                                                    anchors.bottom: colAppIcon.bottom
+                                                    z: 2
                                                 }
 
                                                 IconImage {

@@ -193,6 +193,14 @@ BasePill {
 
             IconImage {
                 id: appIcon
+                // Custom: white dot on windows that belong to a DMS scratchpad
+                ScratchpadMark {
+                    visible: CompositorService.windowScratchpadName(root.activeWindow) !== ""
+                    iconSize: parent.width
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                }
+
                 anchors.centerIn: parent
                 width: root.appIconSize
                 height: root.appIconSize
@@ -266,6 +274,14 @@ BasePill {
 
                 IconImage {
                     id: horizontalAppIcon
+                    // Custom: white dot on windows that belong to a DMS scratchpad
+                    ScratchpadMark {
+                        visible: CompositorService.windowScratchpadName(root.activeWindow) !== ""
+                        iconSize: parent.width
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                    }
+
                     width: root.appIconSize
                     height: root.appIconSize
                     visible: activeWindow && status === Image.Ready

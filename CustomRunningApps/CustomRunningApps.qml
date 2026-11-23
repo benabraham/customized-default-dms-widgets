@@ -1056,6 +1056,14 @@ BasePill {
                             }
 
                             // App icon
+                            ScratchpadMark {
+                                visible: CompositorService.windowScratchpadName(toplevelData) !== ""
+                                iconSize: iconImg.width
+                                anchors.right: iconImg.right
+                                anchors.bottom: iconImg.bottom
+                                z: 2
+                            }
+
                             IconImage {
                                 id: iconImg
                                 anchors.left: parent.left
@@ -1506,6 +1514,14 @@ BasePill {
                             if (mouseArea.containsMouse)
                                 return Theme.withAlpha(root.unfocusedColor, Math.max(unfocusedOp, 0.1))
                             return Theme.withAlpha(root.unfocusedColor, unfocusedOp)
+                        }
+
+                        ScratchpadMark {
+                            visible: CompositorService.windowScratchpadName(toplevelData) !== ""
+                            iconSize: iconImg.width
+                            anchors.right: iconImg.right
+                            anchors.bottom: iconImg.bottom
+                            z: 2
                         }
 
                         IconImage {

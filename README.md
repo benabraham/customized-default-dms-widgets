@@ -453,6 +453,7 @@ Changes:
 - Separator dot hidden
 - Icon displayed alongside title only
 - Unlimited width; the bar's flex resolver shrinks the pill when sections would collide
+- Scratchpad mark: a white dot with a black rim on the icon when the window belongs to a DMS scratchpad (`ScratchpadMark.qml`)
 - Left-click opens upstream's `FocusedWindowContextMenu` popout (window details + PID), as in upstream since `a669253c`
 - Settings panel with:
   - "Strip App Name from Title" - Smart removal of app name, version numbers, instance markers, and brand words from titles
@@ -502,6 +503,8 @@ Changes:
   - Color selection from Theme palette (Primary, Secondary, Surface variants, etc.)
   - Individual opacity sliders (0-100%) for each state
 - **Custom text colors** - Auto-contrast or manual selection for focused/unfocused states
+- **Scratchpad mark** - A white dot with a black rim on the icon's bottom-right corner for windows in a DMS
+  scratchpad (`ScratchpadMark.qml`, `CompositorService.windowScratchpadName()`)
 - **Flat outer edge** - Option to remove rounded corners on the edge facing screen border
 - Settings panel with:
   - "Strip App Name from Title" - Removes app name, version numbers, instance markers from window titles
@@ -546,6 +549,12 @@ Changes:
 - **Indicator style** - `indicatorStyle` (`pills`/`lines`/`cards`/`dots`, default `pills`) via
   `PluginService`, in place of upstream's `workspaceIndicatorStyle` widget option; plus
   `indicatorCompact` and a custom roundness (`indicatorRoundnessCustom` + `indicatorRoundness` 0–100)
+- **Show scratchpads** - `showSpecialWorkspaces` (default off, as upstream) via `PluginService`, in
+  place of upstream's "Show scratchpads" widget option, which plugins cannot reach; feeds the
+  model's `showSpecial`
+- **Scratchpad pills and mark** - scratchpad pills show only the inbox icon (no `special` label);
+  app icons of scratchpad windows get the white, black-rimmed `ScratchpadMark.qml` dot (`scratchpad` field in
+  the icon data)
 
 ## Screensaver
 
