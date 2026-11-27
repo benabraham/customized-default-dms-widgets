@@ -29,9 +29,11 @@ working tree (`qs -p /nix/store/…` instead of `qs -p ~/code/_forks/…`).
 Wrapping `dms restart` itself in `setsid nohup … & disown` does **not** work: it signals the
 running daemon (`SIGUSR1`) and the shell still dies with no respawn (seen 2026-09-26). If a shell
 is already running, stop it first: `kill` the PID of the `run -d --daemon-child` process
-(`pgrep -f 'run -d --daemon-child'`) and wait for its `qs -p` child to exit. Don't `pkill -f`
-by pattern — the daemon's command line has `-c …` between `dms` and `run`, so `'dms run -d'`
-matches nothing, and any pattern also matches the agent's own `bash -c` wrapper.
+(`pgrep -f '^\S*/dms .*run -d --daemon-child'`) and wait for its `qs -p` child to exit. The `^\S*/dms `
+anchor is required: an unanchored pattern also matches the agent's own `bash -c` wrapper, whose
+command line contains the pattern text, so `kill` hits the tool's shell (exit 144, seen
+2026-11-27). Never `pkill -f`, and don't match `'dms run -d'` — the daemon's command line has
+`-c …` between `dms` and `run`.
 That log only carries the Go daemon's lines; `quickshell`'s stderr goes to a pipe the daemon owns,
 so QML warnings (binding loops included) are not readable this way. Quickshell keeps its own
 plain-text log of them instead, per instance: the newest
