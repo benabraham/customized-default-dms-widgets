@@ -467,7 +467,7 @@ Item {
         onWheel: wheel => {
             // Custom: inlines upstream's WheelInput.isHorizontal(), whose JS file is imported by a
             // path relative to the shell's tree and so can't be reached from the plugins dir.
-            if ((wheel.modifiers & Qt.ShiftModifier) || Math.abs(wheel.angleDelta.x) > Math.abs(wheel.angleDelta.y)) {
+            if (!root.opt("scrollEnabled") || (wheel.modifiers & Qt.ShiftModifier) || Math.abs(wheel.angleDelta.x) > Math.abs(wheel.angleDelta.y)) {
                 wheel.accepted = false;
                 return;
             }

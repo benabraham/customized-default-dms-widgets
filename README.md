@@ -4,11 +4,11 @@ Modified copies of DMS built-in widgets. The code is copied from DankMaterialShe
 
 ## Upstream Revision
 
-**Last synced:** 2026-11-23
-**Base commit:** `ead2e740` (feat(cc): ship a 7 column default layout) — `upstream/master` tip
+**Last synced:** 2026-11-27
+**Base commit:** `ce9b7f2c` (fix(hyprland): track each monitor's open special workspace without stale queries) — `upstream/master` tip
 **Repository:** https://github.com/AvengeMedia/DankMaterialShell
 
-> Local clone lives at `~/code/_forks/DankMaterialShell` (branch `feature/ddc-controls`, HEAD `3fb0da56` = `upstream/master` tip `ead2e740` + 20 fork commits). The running shell is `qs -p ~/code/_forks/DankMaterialShell/quickshell`, i.e. that working tree, launched through `~/.local/bin/dms` (`dms-shell-2.2-beta+date=2026-11-23_3fb0da5`), so every upstream API is in it. The Nix *profile* (`/etc/profiles/per-user/srb/bin/dms`) still ships only the Go CLI — `~/.local/bin` has to stay ahead of the profile on `PATH`.
+> Local clone lives at `~/code/_forks/DankMaterialShell` (branch `feature/ddc-controls`, HEAD `87d3b277` = `upstream/master` tip `ce9b7f2c` + 21 fork commits). The running shell is `qs -p ~/code/_forks/DankMaterialShell/quickshell`, i.e. that working tree, launched through `~/.local/bin/dms` (`dms 2.2-beta+date=2026-11-27_87d3b27`), so every upstream API is in it. The Nix *profile* (`/etc/profiles/per-user/srb/bin/dms`) still ships only the Go CLI — `~/.local/bin` has to stay ahead of the profile on `PATH`.
 
 ### Applied in this sync (since `35657a5f`)
 

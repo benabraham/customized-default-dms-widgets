@@ -146,61 +146,81 @@ BasePill {
     }
     onClicked: hideTrackTooltip()
 
+    // Custom: inline copies of upstream's WheelInput.isTouchpad() and BarScroll.stepAccumulator(),
+    // whose JS files are imported by paths relative to the shell's tree.
+    function isTouchpadWheel(wheel) {
+        if (wheel.phase === Qt.NoScrollPhase)
+            return false
+        return wheel.pixelDelta.x !== 0 || wheel.pixelDelta.y !== 0
+    }
+
+    function stepAccumulator(accumulated, delta, threshold) {
+        const base = (accumulated * delta) < 0 ? 0 : accumulated
+        const next = base + delta
+        const units = Math.trunc(Math.abs(next) / threshold)
+        if (units <= 0)
+            return {
+                remainder: next,
+                units: 0,
+                sign: 0
+            }
+        const sign = next > 0 ? 1 : -1
+        return {
+            remainder: next - sign * units * threshold,
+            units: units,
+            sign: sign
+        }
+    }
+
     onWheel: function (wheelEvent) {
+        // Custom: inlines upstream's WheelInput.isHorizontal() (see isTouchpadWheel above)
         const scrollMode = SettingsData.widgetOption("music", widgetData, "audioScrollMode")
-        if (scrollMode === "nothing")
+        if (scrollMode === "nothing" || (wheelEvent.modifiers & Qt.ShiftModifier) || Math.abs(wheelEvent.angleDelta.x) > Math.abs(wheelEvent.angleDelta.y))
             return
-
-        wheelEvent.accepted = true
-
         const deltaY = wheelEvent.angleDelta.y
-        const isMouseWheelY = Math.abs(deltaY) >= 120 && (Math.abs(deltaY) % 120) === 0
+        if (deltaY === 0) {
+            if (wheelEvent.phase === Qt.ScrollEnd)
+                scrollAccumulatorY = 0
+            return
+        }
+
+        const isTouchpad = root.isTouchpadWheel(wheelEvent)
+        if (isTouchpad && wheelEvent.phase === Qt.ScrollBegin)
+            scrollAccumulatorY = 0
+        const threshold = isTouchpad ? touchpadThreshold : 120
 
         if (scrollMode === "song") {
-            // Song mode: skip tracks with scroll
-            if (isMouseWheelY) {
-                if (deltaY > 0 && activePlayer.canGoPrevious) {
-                    MprisController.previousOrRewind()
-                } else if (deltaY < 0 && activePlayer.canGoNext) {
-                    MprisController.next()
-                }
-            } else {
-                scrollAccumulatorY += deltaY
-                if (Math.abs(scrollAccumulatorY) >= touchpadThreshold) {
-                    if (scrollAccumulatorY > 0 && activePlayer.canGoPrevious) {
-                        MprisController.previousOrRewind()
-                    } else if (scrollAccumulatorY < 0 && activePlayer.canGoNext) {
-                        MprisController.next()
-                    }
-                    scrollAccumulatorY = 0
-                }
+            if (!activePlayer)
+                return
+
+            wheelEvent.accepted = true
+            const res = root.stepAccumulator(scrollAccumulatorY, deltaY, threshold)
+            if (res.units <= 0) {
+                scrollAccumulatorY = res.remainder
+                return
             }
+
+            // Custom: skip only when the player supports it
+            if (res.sign > 0 && activePlayer.canGoPrevious) {
+                MprisController.previousOrRewind()
+            } else if (res.sign < 0 && activePlayer.canGoNext) {
+                MprisController.next()
+            }
+            scrollAccumulatorY = 0
         } else {
             // Volume mode (default): adjust player volume
             if (!usePlayerVolume)
                 return
 
+            wheelEvent.accepted = true
+            const res = root.stepAccumulator(scrollAccumulatorY, deltaY, threshold)
+            scrollAccumulatorY = res.remainder
+            if (res.units <= 0)
+                return
+
             const currentVolume = activePlayer.volume * 100
-
-            let newVolume = currentVolume
-            if (isMouseWheelY) {
-                if (deltaY > 0) {
-                    newVolume = Math.min(100, currentVolume + SettingsData.audioWheelScrollAmount)
-                } else if (deltaY < 0) {
-                    newVolume = Math.max(0, currentVolume - SettingsData.audioWheelScrollAmount)
-                }
-            } else {
-                scrollAccumulatorY += deltaY
-                if (Math.abs(scrollAccumulatorY) >= touchpadThreshold) {
-                    if (scrollAccumulatorY > 0) {
-                        newVolume = Math.min(100, currentVolume + 1)
-                    } else {
-                        newVolume = Math.max(0, currentVolume - 1)
-                    }
-                    scrollAccumulatorY = 0
-                }
-            }
-
+            const step = (isTouchpad ? 1 : SettingsData.audioWheelScrollAmount) * res.units
+            const newVolume = res.sign > 0 ? Math.min(100, currentVolume + step) : Math.max(0, currentVolume - step)
             activePlayer.volume = newVolume / 100
         }
     }

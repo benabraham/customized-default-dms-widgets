@@ -732,64 +732,64 @@ BasePill {
     property real scrollAccumulator: 0
     property real touchpadThreshold: 500
 
+    // Custom: inline copies of upstream's WheelInput.isTouchpad() and BarScroll.stepAccumulator(),
+    // whose JS files are imported by paths relative to the shell's tree.
+    function isTouchpadWheel(wheel) {
+        if (wheel.phase === Qt.NoScrollPhase)
+            return false;
+        return wheel.pixelDelta.x !== 0 || wheel.pixelDelta.y !== 0;
+    }
+
+    function stepAccumulator(accumulated, delta, threshold) {
+        const base = (accumulated * delta) < 0 ? 0 : accumulated;
+        const next = base + delta;
+        const units = Math.trunc(Math.abs(next) / threshold);
+        if (units <= 0)
+            return {
+                remainder: next,
+                units: 0,
+                sign: 0
+            };
+        const sign = next > 0 ? 1 : -1;
+        return {
+            remainder: next - sign * units * threshold,
+            units: units,
+            sign: sign
+        };
+    }
+
+    function activateNeighbor(windows, delta) {
+        const currentIndex = windows.findIndex(w => w.activated);
+        const nextIndex = delta < 0 ? (currentIndex === -1 ? 0 : Math.min(currentIndex + 1, windows.length - 1)) : (currentIndex === -1 ? windows.length - 1 : Math.max(currentIndex - 1, 0));
+        const nextWindow = windows[nextIndex];
+        if (nextWindow)
+            CompositorService.activateToplevel(nextWindow);
+    }
+
     onWheel: function (wheelEvent) {
         // Custom: inlines upstream's WheelInput.isHorizontal(), whose JS file is imported by a
         // path relative to the shell's tree and so can't be reached from the plugins dir.
-        if ((wheelEvent.modifiers & Qt.ShiftModifier) || Math.abs(wheelEvent.angleDelta.x) > Math.abs(wheelEvent.angleDelta.y))
+        if (!root.opt("scrollEnabled") || (wheelEvent.modifiers & Qt.ShiftModifier) || Math.abs(wheelEvent.angleDelta.x) > Math.abs(wheelEvent.angleDelta.y))
             return;
-        wheelEvent.accepted = true;
         const deltaY = wheelEvent.angleDelta.y;
-        const isMouseWheel = Math.abs(deltaY) >= 120 && (Math.abs(deltaY) % 120) === 0;
+        if (deltaY === 0) {
+            if (wheelEvent.phase === Qt.ScrollEnd)
+                scrollAccumulator = 0;
+            return;
+        }
 
+        wheelEvent.accepted = true;
         const windows = root.sortedToplevels.filter(w => !w.skipSwitcher);
         if (windows.length < 2)
             return;
-
-        if (isMouseWheel) {
-            let currentIndex = -1;
-            for (var i = 0; i < windows.length; i++) {
-                if (windows[i].activated) {
-                    currentIndex = i;
-                    break;
-                }
-            }
-
-            let nextIndex;
-            if (deltaY < 0) {
-                nextIndex = currentIndex === -1 ? 0 : Math.min(currentIndex + 1, windows.length - 1);
-            } else {
-                nextIndex = currentIndex === -1 ? windows.length - 1 : Math.max(currentIndex - 1, 0);
-            }
-
-            const nextWindow = windows[nextIndex];
-            if (nextWindow)
-                CompositorService.activateToplevel(nextWindow);
-        } else {
-            scrollAccumulator += deltaY;
-
-            if (Math.abs(scrollAccumulator) >= touchpadThreshold) {
-                let currentIndex = -1;
-                for (var i = 0; i < windows.length; i++) {
-                    if (windows[i].activated) {
-                        currentIndex = i;
-                        break;
-                    }
-                }
-
-                let nextIndex;
-                if (scrollAccumulator < 0) {
-                    nextIndex = currentIndex === -1 ? 0 : Math.min(currentIndex + 1, windows.length - 1);
-                } else {
-                    nextIndex = currentIndex === -1 ? windows.length - 1 : Math.max(currentIndex - 1, 0);
-                }
-
-                const nextWindow = windows[nextIndex];
-                if (nextWindow)
-                    CompositorService.activateToplevel(nextWindow);
-
-                scrollAccumulator = 0;
-            }
-        }
+        const isTouchpad = root.isTouchpadWheel(wheelEvent);
+        if (isTouchpad && wheelEvent.phase === Qt.ScrollBegin)
+            scrollAccumulator = 0;
+        const res = root.stepAccumulator(scrollAccumulator, deltaY, isTouchpad ? touchpadThreshold : 120);
+        scrollAccumulator = res.remainder;
+        if (res.units <= 0)
+            return;
+        activateNeighbor(windows, res.sign);
     }
 
     // ── Content (upstream BasePill pattern) ──
