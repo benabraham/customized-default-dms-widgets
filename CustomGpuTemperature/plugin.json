@@ -1,0 +1,13 @@
+{
+  "id": "CustomGpuTemperature",
+  "name": "Custom GPU Temperature",
+  "version": "1.0.0",
+  "description": "GPU temperature with figure-space padding; opens the process list",
+  "author": "srb",
+  "type": "widget",
+  "component": "./CustomGpuTemperature.qml",
+  "icon": "auto_awesome_mosaic",
+  "permissions": [
+    "settings_read"
+  ]
+}

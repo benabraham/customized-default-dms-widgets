@@ -472,6 +472,35 @@ Changes:
   - Touchpad: smooth 1% increments with accumulator
 - Per-widget or global settings via `PluginService.loadPluginData`
 
+## System monitor pills (CPU, RAM, GPU)
+
+Copies of upstream's `CpuMonitor`, `CpuTemperature`, `RamMonitor` and `GpuTemperature`, plus two
+new GPU pills. All extend `.monitor-common/CustomMonitorPill.qml`, our own base on upstream's
+`MonitorPill` (`qs.Modules.DBar.Widgets`). The base lives in a hidden directory because
+PluginService's folder scan skips hidden entries; a visible one logs a missing `plugin.json`.
+
+| Plugin | Copy of | Shows |
+|---|---|---|
+| CustomCpuMonitor | `CpuMonitor` | CPU usage `  5%` |
+| CustomCpuTemperature | `CpuTemperature` | CPU temperature ` 45°` |
+| CustomRamMonitor | `RamMonitor` | RAM ` 8.5 GB` or `  13%`, optional swap |
+| CustomGpuTemperature | `GpuTemperature` | GPU temperature ` 45°` |
+| CustomGpuUsage | new | GPU load `  2%` |
+| CustomGpuVram | new | VRAM `12.0 GB` or `  75%` |
+
+Changes against upstream:
+- Tabular figures (`font.features: { "tnum": 1 }`) via a copy of MonitorPill's `content` in the base,
+  and numbers padded with figure spaces (`\u2007`) to upstream's `reserveText` width; GB values to
+  the digit count of the total. Vertical text stays unpadded
+- Click opens the process list. Built-ins get that from `SurfaceWidgetFactory.openWidgetPopout`,
+  which plugins are not wired into, so the base repeats its path: `setBarContext`,
+  `positionPopout`, `prepareForTrigger`, `PopoutManager.requestPopout`
+- RAM and VRAM: "Show in GB" toggle (RAM also "Show Swap") in PluginService, default GB.
+  Upstream's `showInGb` default is false
+- GPU pills follow the first GPU in `DgopService.availableGpus` (plugin bar entries carry no
+  `pciId`) and hold it with `addGpuPciId`/`removeGpuPciId`: dgop reports load and VRAM only
+  for held GPUs. `widgetType` borrows the built-in's `minimumWidth` default
+
 ## CustomNetworkMonitor
 
 Network speed monitor with fixed-width formatting.

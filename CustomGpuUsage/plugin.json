@@ -1,0 +1,13 @@
+{
+  "id": "CustomGpuUsage",
+  "name": "Custom GPU Usage",
+  "version": "1.0.0",
+  "description": "GPU load with figure-space padding; opens the process list",
+  "author": "srb",
+  "type": "widget",
+  "component": "./CustomGpuUsage.qml",
+  "icon": "monitoring",
+  "permissions": [
+    "settings_read"
+  ]
+}

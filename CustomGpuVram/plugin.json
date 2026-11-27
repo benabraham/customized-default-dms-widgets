@@ -1,0 +1,15 @@
+{
+  "id": "CustomGpuVram",
+  "name": "Custom GPU VRAM",
+  "version": "1.0.0",
+  "description": "GPU video memory in GB or percent with figure-space padding; opens the process list",
+  "author": "srb",
+  "type": "widget",
+  "component": "./CustomGpuVram.qml",
+  "settings": "./CustomGpuVramSettings.qml",
+  "icon": "memory_alt",
+  "permissions": [
+    "settings_read",
+    "settings_write"
+  ]
+}

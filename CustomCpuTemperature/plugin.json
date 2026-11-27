@@ -1,0 +1,13 @@
+{
+  "id": "CustomCpuTemperature",
+  "name": "Custom CPU Temperature",
+  "version": "1.0.0",
+  "description": "CPU temperature with figure-space padding; opens the process list",
+  "author": "srb",
+  "type": "widget",
+  "component": "./CustomCpuTemperature.qml",
+  "icon": "device_thermostat",
+  "permissions": [
+    "settings_read"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "CustomCpuMonitor",
+  "name": "Custom CPU Usage",
+  "version": "1.0.0",
+  "description": "CPU usage with figure-space padding; opens the process list",
+  "author": "srb",
+  "type": "widget",
+  "component": "./CustomCpuMonitor.qml",
+  "icon": "memory",
+  "permissions": [
+    "settings_read"
+  ]
+}

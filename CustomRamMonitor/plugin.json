@@ -1,0 +1,15 @@
+{
+  "id": "CustomRamMonitor",
+  "name": "Custom RAM Usage",
+  "version": "1.0.0",
+  "description": "RAM usage in GB or percent with figure-space padding; opens the process list",
+  "author": "srb",
+  "type": "widget",
+  "component": "./CustomRamMonitor.qml",
+  "settings": "./CustomRamMonitorSettings.qml",
+  "icon": "developer_board",
+  "permissions": [
+    "settings_read",
+    "settings_write"
+  ]
+}
