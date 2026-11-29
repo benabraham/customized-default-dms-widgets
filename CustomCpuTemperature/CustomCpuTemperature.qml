@@ -10,7 +10,6 @@ CustomMonitorPill {
 
     pluginId: "CustomCpuTemperature"
     triggerSource: "cpu_temp"
-    widgetType: "cpuTemp"
     dgopModules: ["cpu"]
     iconName: "device_thermostat"
     level: temperature

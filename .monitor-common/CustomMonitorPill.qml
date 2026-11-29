@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Common
+import qs.Modules.Plugins
 import qs.Services
 import qs.Modules.DBar.Widgets
 import qs.DCommon.Widgets
@@ -12,8 +13,46 @@ import qs.DCommon.Widgets
 // - Holds the first GPU in DgopService when holdsGpu is set: dgop reports live GPU stats only for
 //   held GPUs, and plugin bar entries carry no pciId.
 // - Bumps dataVersion when this plugin's PluginService data changes; bindings read it.
-MonitorPill {
+BasePill {
     id: root
+
+    // Custom: was upstream's MonitorPill, removed with the single System Monitor widget (#4377).
+    // Same properties as before; each value is drawn by upstream's SysmonBarItem in its "icon" style.
+    property var widgetData: null
+    property var dgopModules: null
+    property string iconName: ""
+    property real level: 0
+    property real warnLevel: 0
+    property real dangerLevel: 0
+    property string verticalText: "--"
+    property string verticalSecondaryText: ""
+    property string horizontalText: "--"
+    // Always reserved: upstream's minimumWidth option, default true, went away with MonitorPill.
+    property string reserveText: ""
+    property string sortKey: ""
+    readonly property real iconSize: Theme.barIconSize(barThickness, undefined, barConfig?.maximizeWidgetIcons, barConfig?.iconScale)
+    readonly property real textSize: Theme.barTextSize(barThickness, barConfig?.fontScale, barConfig?.maximizeWidgetText)
+    // SysmonBarItem's tone scale: 0 normal, 1 warning, 2 danger.
+    readonly property int levelIndex: level > dangerLevel ? 2 : (level > warnLevel ? 1 : 0)
+    readonly property var items: {
+        const main = {
+            "main": true,
+            "plain": true,
+            "icon": iconName,
+            "text": horizontalText,
+            "vtext": verticalText,
+            "reserve": reserveText,
+            "level": levelIndex
+        };
+        if (!isVerticalOrientation || verticalSecondaryText === "")
+            return [main];
+        return [main, {
+                "plain": true,
+                "muted": true,
+                "text": "",
+                "vtext": verticalSecondaryText
+            }];
+    }
 
     property string pluginId: ""
     property string triggerSource: ""
@@ -26,84 +65,66 @@ MonitorPill {
     readonly property string gpuPciId: gpu?.pciId ?? ""
 
     popoutTarget: PopoutService.processListPopoutLoader?.item ?? null
-    onActivated: openProcessList()
 
-    // Custom: copy of MonitorPill's content with tabular figures ("tnum") on every number, like
-    // CustomNetworkMonitor. MonitorPill's own NumericText items can't be reached from outside.
+    Ref {
+        service: DgopService
+        modules: root.dgopModules
+        active: root.visible && root.enabled && (root.Window.window?.visible ?? false)
+    }
+
     content: Component {
         Item {
-            implicitWidth: root.isVerticalOrientation ? root.contentThickness : row.implicitWidth
-            implicitHeight: root.isVerticalOrientation ? column.implicitHeight : row.implicitHeight
+            implicitWidth: root.isVerticalOrientation ? root.contentThickness : layout.implicitWidth
+            implicitHeight: layout.implicitHeight
 
             Column {
-                id: column
-                visible: root.isVerticalOrientation
+                id: layout
                 anchors.centerIn: parent
                 spacing: Theme.hairline(root.dpr)
 
-                DIcon {
-                    name: root.iconName
-                    size: root.iconSize
-                    color: root.levelColor
-                    anchors.horizontalCenter: parent.horizontalCenter
-                }
+                Repeater {
+                    model: root.items.length
 
-                NumericText {
-                    text: root.verticalText
-                    font.pixelSize: root.textSize
-                    font.features: {
-                        "tnum": 1
-                    }
-                    color: root.contentColor
-                    anchors.horizontalCenter: parent.horizontalCenter
-                }
+                    SysmonBarItem {
+                        required property int index
 
-                NumericText {
-                    visible: root.verticalSecondaryText !== ""
-                    text: root.verticalSecondaryText
-                    font.pixelSize: root.textSize
-                    font.features: {
-                        "tnum": 1
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        value: root.items[index] ?? ({})
+                        vertical: root.isVerticalOrientation
+                        iconSize: root.iconSize
+                        textSize: root.textSize
+                        thickness: root.widgetThickness
+                        dpr: root.dpr
+                        textColor: root.contentColor
+
+                        // Custom: tabular figures on the number, like CustomNetworkMonitor.
+                        // SysmonBarItem's NumericText has no id, so find it by its reserveText.
+                        Component.onCompleted: {
+                            for (const child of children) {
+                                if (child.reserveText !== undefined)
+                                    child.font.features = {
+                                        "tnum": 1
+                                    };
+                            }
+                        }
                     }
-                    color: Theme.surfaceVariantText
-                    anchors.horizontalCenter: parent.horizontalCenter
                 }
             }
+        }
+    }
 
-            Row {
-                id: row
-                visible: !root.isVerticalOrientation
-                anchors.centerIn: parent
-                spacing: Theme.spacingXS
-
-                DIcon {
-                    name: root.iconName
-                    size: root.iconSize
-                    color: root.levelColor
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-
-                StyledText {
-                    visible: root.horizontalLabel !== ""
-                    text: root.horizontalLabel
-                    font.pixelSize: root.textSize
-                    color: root.contentColor
-                    elide: Text.ElideNone
-                    wrapMode: Text.NoWrap
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-
-                NumericText {
-                    text: root.horizontalText
-                    reserveText: root.minimumWidth ? root.reserveText : ""
-                    font.pixelSize: root.textSize
-                    font.features: {
-                        "tnum": 1
-                    }
-                    color: root.contentColor
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-            }
+    MouseArea {
+        visible: root.sortKey !== ""
+        x: -root.leftMargin
+        y: -root.topMargin
+        width: root.width + root.leftMargin + root.rightMargin
+        height: root.height + root.topMargin + root.bottomMargin
+        cursorShape: Qt.PointingHandCursor
+        acceptedButtons: Qt.LeftButton
+        onPressed: mouse => {
+            root.triggerRipple(this, mouse.x, mouse.y);
+            DgopService.setSortBy(root.sortKey);
+            root.openProcessList();
         }
     }
 

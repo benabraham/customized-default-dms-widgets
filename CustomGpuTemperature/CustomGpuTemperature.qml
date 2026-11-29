@@ -11,7 +11,6 @@ CustomMonitorPill {
     pluginId: "CustomGpuTemperature"
     triggerSource: "gpu_temp"
     holdsGpu: true
-    widgetType: "gpuTemp"
     dgopModules: ["gpu"]
     iconName: "auto_awesome_mosaic"
     level: displayTemp

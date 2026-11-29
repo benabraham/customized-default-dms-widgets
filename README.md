@@ -474,12 +474,13 @@ Changes:
 
 ## System monitor pills (CPU, RAM, GPU)
 
-Copies of upstream's `CpuMonitor`, `CpuTemperature`, `RamMonitor` and `GpuTemperature`, plus two
-new GPU pills. All extend `.monitor-common/CustomMonitorPill.qml`, our own base on upstream's
-`MonitorPill` (`qs.Modules.DBar.Widgets`). The base lives in a hidden directory because
+Based on upstream's former `CpuMonitor`, `CpuTemperature`, `RamMonitor` and `GpuTemperature`, plus
+two new GPU pills. Upstream replaced those widgets with one System Monitor widget (#4377). All extend
+`.monitor-common/CustomMonitorPill.qml`, our own `BasePill` that draws each value with upstream's
+`SysmonBarItem` (`qs.Modules.DBar.Widgets`) in its "icon" style. The base lives in a hidden directory because
 PluginService's folder scan skips hidden entries; a visible one logs a missing `plugin.json`.
 
-| Plugin | Copy of | Shows |
+| Plugin | Based on | Shows |
 |---|---|---|
 | CustomCpuMonitor | `CpuMonitor` | CPU usage `  5%` |
 | CustomCpuTemperature | `CpuTemperature` | CPU temperature ` 45°` |
@@ -489,7 +490,7 @@ PluginService's folder scan skips hidden entries; a visible one logs a missing `
 | CustomGpuVram | new | VRAM `12.0 GB` or `  75%` |
 
 Changes against upstream:
-- Tabular figures (`font.features: { "tnum": 1 }`) via a copy of MonitorPill's `content` in the base,
+- Tabular figures (`font.features: { "tnum": 1 }`) set on `SysmonBarItem`'s number by the base,
   and numbers padded with figure spaces (`\u2007`) to upstream's `reserveText` width; GB values to
   the digit count of the total. Vertical text stays unpadded
 - Click opens the process list. Built-ins get that from `SurfaceWidgetFactory.openWidgetPopout`,

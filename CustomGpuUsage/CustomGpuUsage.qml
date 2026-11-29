@@ -11,7 +11,6 @@ CustomMonitorPill {
     pluginId: "CustomGpuUsage"
     triggerSource: "gpu_usage"
     holdsGpu: true
-    widgetType: "gpuTemp"
     dgopModules: ["gpu"]
     iconName: "monitoring"
     level: usage

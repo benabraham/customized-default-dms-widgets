@@ -18,7 +18,6 @@ CustomMonitorPill {
     pluginId: "CustomGpuVram"
     triggerSource: "gpu_vram"
     holdsGpu: true
-    widgetType: "gpuTemp"
     dgopModules: ["gpu"]
     iconName: "memory_alt"
     level: usage

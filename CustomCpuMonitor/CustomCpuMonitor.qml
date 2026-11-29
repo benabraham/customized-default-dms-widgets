@@ -9,7 +9,6 @@ CustomMonitorPill {
 
     pluginId: "CustomCpuMonitor"
     triggerSource: "cpu"
-    widgetType: "cpuUsage"
     dgopModules: ["cpu"]
     iconName: "memory"
     level: usage

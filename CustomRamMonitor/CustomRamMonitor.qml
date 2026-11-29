@@ -19,7 +19,6 @@ CustomMonitorPill {
 
     pluginId: "CustomRamMonitor"
     triggerSource: "memory"
-    widgetType: "memUsage"
     dgopModules: ["memory"]
     iconName: "developer_board"
     level: usage
