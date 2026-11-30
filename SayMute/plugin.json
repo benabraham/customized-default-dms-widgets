@@ -1,0 +1,13 @@
+{
+  "id": "SayMute",
+  "name": "Say Mute",
+  "version": "1.0.0",
+  "description": "Mutes speech from the say TTS command (say-mute); click toggles",
+  "author": "srb",
+  "type": "widget",
+  "component": "./SayMute.qml",
+  "icon": "voice_over_off",
+  "permissions": [
+    "settings_read"
+  ]
+}
