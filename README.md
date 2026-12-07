@@ -4,13 +4,42 @@ Modified copies of DMS built-in widgets. The code is copied from DankMaterialShe
 
 ## Upstream Revision
 
-**Last synced:** 2026-11-27
-**Base commit:** `ce9b7f2c` (fix(hyprland): track each monitor's open special workspace without stale queries) — `upstream/master` tip
+**Last synced:** 2026-12-07
+**Base commit:** `d17e46b7` (fix(settings): use SettingsPage in AutoStartTab for consistent alignment (#4549)) — `upstream/master` tip
 **Repository:** https://github.com/AvengeMedia/DankMaterialShell
 
-> Local clone lives at `~/code/_forks/DankMaterialShell` (branch `feature/ddc-controls`, HEAD `87d3b277` = `upstream/master` tip `ce9b7f2c` + 21 fork commits). The running shell is `qs -p ~/code/_forks/DankMaterialShell/quickshell`, i.e. that working tree, launched through `~/.local/bin/dms` (`dms 2.2-beta+date=2026-11-27_87d3b27`), so every upstream API is in it. The Nix *profile* (`/etc/profiles/per-user/srb/bin/dms`) still ships only the Go CLI — `~/.local/bin` has to stay ahead of the profile on `PATH`.
+> Local clone lives at `~/code/_forks/DankMaterialShell` (branch `feature/ddc-controls`, HEAD `c385f192` = `upstream/master` tip `d17e46b7` + 19 fork commits). The running shell is `qs -p ~/code/_forks/DankMaterialShell/quickshell`, i.e. that working tree, launched through `~/.local/bin/dms` (`dms 2.2-beta+date=2026-12-06_c385f19`), so every upstream API is in it. The Nix *profile* (`/etc/profiles/per-user/srb/bin/dms`) still ships only the Go CLI — `~/.local/bin` has to stay ahead of the profile on `PATH`.
 
-### Applied in this sync (since `35657a5f`)
+### Applied in this sync (since `ce9b7f2c`)
+
+111 upstream commits; ten touch forked widgets. `NetworkMonitor.qml` was deleted upstream (#4377,
+already handled on 2026-11-29); our CustomNetworkMonitor never imported it. `SysmonBarItem`'s
+`d1b5c261` (columns count only visible children) reaches the monitor pills directly.
+
+- **FocusedApp, Media, RunningApps, SystemTrayBar, WorkspaceSwitcher** — `e4d3f5a9` / `71c4dff3`
+  (#4462, #4477): `editingBar` (forwarded by `SurfaceWidgetHost`) keeps empty widgets visible with
+  a placeholder while the bar is edited inline. FocusedApp shows the placeholder label in the
+  title slot (app name stays hidden); Media respects `reverseOrder`, `hideIcon` and `mediaSize`;
+  RunningApps and WorkspaceSwitcher draw it with our PluginService colors and sizes, not
+  `BarPillSurface`.
+- **FocusedApp, Media, RunningApps** — `158d2dc6` (#4524): hand-rolled `DTooltip` loaders replaced
+  by upstream's `PillTooltip` (`qs.Modules.DBar.Widgets`; Media and RunningApps import it as
+  `DBarWidgets`). `e5080105` (#4530): FocusedApp's `isHovered` follows `isMouseHovered`, so the
+  hover highlight also works on vertical bars.
+- **RunningApps** — `1bc0e7fb` (#4455): `runningAppsOtherWorkspaces` filter option.
+- **SystemTrayBar** — `4b5642c2` (#4448): zero-size hidden states/transition dropped; the content
+  reserves `_basePrimarySize`. `ccd03b77` (#4521): menus are positioned from
+  `surface.screenPoint()`, fixing the offset on vertical bars. `9ba78c84`: tray icons get
+  `loadScale` via an inline copy of `DockConfig.iconLoadScale()` (its JS file is path-imported).
+- **WorkspaceSwitcher** — `b6c67be6`: `showEmpty` fed from the `showEmptyWorkspaces` option.
+  `c37c715e` (#4529): hovering the edge hit area highlights the pill a click would pick
+  (`outerHoveredIndex`, from `edgeMouseArea`). Upstream's `WorkspaceItemMetrics` refactor does not
+  apply: our delegate sizing is our own.
+
+Drive-by: CustomRunningApps logged `TypeError`s on teardown (`axis.edge`, `widthManager.unregister`
+of null); both are null-guarded now.
+
+### Applied in the 2026-11-27 sync (since `35657a5f`)
 
 Three upstream commits touch four forked widgets. None touch Media, NetworkMonitor or
 `AudioVisualization.qml`.
@@ -523,7 +552,7 @@ Changes:
 - Right-click context menu (`DContextMenu`) with Minimize/Restore, scratchpad moves and Close
 - Grouped windows show badge with count
 - Click cycles through grouped windows
-- Hover tooltips active via `tooltipLoader` (an earlier revision had them commented out)
+- Hover tooltips active via upstream's `PillTooltip` (an earlier revision had them commented out)
 - **Smart dynamic title width** - Non-linear algorithm shrinks longer titles proportionally more when space is constrained
 - **Niri column indicators** - Visual frame around windows in the same Niri column
   - Detects stacked vs tabbed columns (different colors)

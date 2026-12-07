@@ -97,6 +97,7 @@ Item {
         showPadding: root.opt("showWorkspacePadding")
         paddingCount: root.opt("workspacePaddingCount")
         showSpecial: root.showScratchpads
+        showEmpty: root.opt("showEmptyWorkspaces")
         reverseScrolling: root.opt("reverseScrolling")
     }
 
@@ -167,8 +168,8 @@ Item {
     // default from 12 to 8, so keeping the old formula would make this widget pad differently
     // from every other pill on the bar.
     readonly property real padding: Theme.snap((root.barConfig?.widgetPadding ?? 8) * (widgetHeight / 30), dpr)
-    readonly property real visualWidth: isVertical ? widgetHeight : (workspaceRow.implicitWidth + padding * 2)
-    readonly property real visualHeight: isVertical ? (workspaceRow.implicitHeight + padding * 2) : widgetHeight
+    readonly property real visualWidth: isVertical ? widgetHeight : ((editingPlaceholder ? placeholderRow.implicitWidth : workspaceRow.implicitWidth) + padding * 2)
+    readonly property real visualHeight: isVertical ? ((editingPlaceholder ? placeholderRow.implicitHeight : workspaceRow.implicitHeight) + padding * 2) : widgetHeight
     readonly property real appIconSize: Theme.barIconSize(barThickness, -6 + root.opt("workspaceAppIconSizeOffset"), root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
 
     // Custom: configurable icon sizes from PluginService (rounded to steps of 2)
@@ -307,6 +308,9 @@ Item {
         workspaces.switchTo(entry);
     }
 
+    // the edge hit area reaches past the pills, so hovering it highlights the pill a click would pick
+    readonly property int outerHoveredIndex: edgeMouseArea.containsMouse ? findClosestWorkspaceIndex(edgeMouseArea.x + edgeMouseArea.mouseX, edgeMouseArea.y + edgeMouseArea.mouseY) : -1
+
     function findClosestWorkspaceIndex(localX, localY) {
         if (workspaceRepeater.count === 0)
             return -1;
@@ -371,7 +375,9 @@ Item {
         return getWorkspaceIndexFallback(modelData, index);
     }
 
-    readonly property bool shouldShow: workspaces.available
+    property bool editingBar: false
+    readonly property bool editingPlaceholder: editingBar && !workspaces.available
+    readonly property bool shouldShow: workspaces.available || editingBar
 
     width: shouldShow ? (isVertical ? barThickness : visualWidth) : 0
     height: shouldShow ? (isVertical ? visualHeight : barThickness) : 0
@@ -488,9 +494,41 @@ Item {
         }
     }
 
+    // Custom: upstream's three-pill placeholder for bar editing, drawn with our colors
+    Flow {
+        id: placeholderRow
+
+        visible: root.editingPlaceholder
+        anchors.centerIn: visualBackground
+        spacing: root.wsGap
+        flow: isVertical ? Flow.TopToBottom : Flow.LeftToRight
+
+        Repeater {
+            model: 3
+
+            Rectangle {
+                required property int index
+                readonly property bool isActive: index === 0
+                width: root.isVertical ? root.wsAppIconNormal : (isActive ? root.wsAppIconActive : root.wsAppIconNormal) + Theme.spacingS * 2
+                height: root.isVertical ? (isActive ? root.wsAppIconActive : root.wsAppIconNormal) + Theme.spacingS * 2 : root.wsAppIconNormal
+                radius: Math.min(width, height) / 2
+                color: isActive ? Theme.withAlpha(root.wsActiveColor, root.activeOpacity / 100) : Theme.withAlpha(root.wsUnfocusedColor, Math.max(root.unfocusedOpacity / 100, 0.1))
+
+                StyledText {
+                    anchors.centerIn: parent
+                    visible: root.opt("showWorkspaceIndex")
+                    text: String(parent.index + 1)
+                    font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
+                    color: parent.isActive ? Theme.onPrimary : Theme.surfaceText
+                }
+            }
+        }
+    }
+
     Flow {
         id: workspaceRow
 
+        visible: !root.editingPlaceholder
         x: isVertical ? visualBackground.x : (parent.width - implicitWidth) / 2
         y: isVertical ? (parent.height - implicitHeight) / 2 : visualBackground.y
         // Custom: use configurable gap
@@ -569,7 +607,7 @@ Item {
                 }
                 property bool isOccupied: root.useNativeWorkspaces && CompositorService.workspaceOccupied(record)
                 property bool isPlaceholder: !!(record && record.placeholder)
-                property bool isHovered: mouseArea.containsMouse
+                property bool isHovered: mouseArea.containsMouse || root.outerHoveredIndex === index
 
                 // Custom: colors from PluginService
                 readonly property color unfocusedColor: root.wsUnfocusedColor

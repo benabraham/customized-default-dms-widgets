@@ -52,6 +52,7 @@ BasePill {
 
     property var parentWindow: null
     property var widgetData: null
+    property bool editingBar: false
     property string section: "right"
     // A same-named binding inside the overflow grid would resolve to its own property.
     readonly property var overflowPopoutRef: overflowPopoutLoader.item
@@ -383,38 +384,9 @@ BasePill {
     property bool suppressShiftAnimation: false
     readonly property bool hasHiddenItems: hiddenBarItems.length > 0
     readonly property bool inlineExpanded: hasHiddenItems && !useOverflowPopup && menuOpen
-    visible: allTrayItems.length > 0
-    opacity: allTrayItems.length > 0 ? 1 : 0
-
-    states: [
-        State {
-            name: "hidden_horizontal"
-            when: allTrayItems.length === 0 && !isVerticalOrientation
-            PropertyChanges {
-                target: root
-                width: 0
-            }
-        },
-        State {
-            name: "hidden_vertical"
-            when: allTrayItems.length === 0 && isVerticalOrientation
-            PropertyChanges {
-                target: root
-                height: 0
-            }
-        }
-    ]
-
-    transitions: [
-        Transition {
-            NumberAnimation {
-                properties: "width,height"
-                duration: Theme.expressiveDurations.expressiveDefaultSpatial
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
-            }
-        }
-    ]
+    readonly property bool editingPlaceholder: editingBar && allTrayItems.length === 0
+    visible: allTrayItems.length > 0 || editingPlaceholder
+    opacity: visible ? 1 : 0
 
     Behavior on opacity {
         NumberAnimation {
@@ -426,8 +398,19 @@ BasePill {
 
     // Custom: configurable icon size instead of Theme.barIconSize, and the cell is the icon
     // (upstream pads it by spacingXS + spacingXXS) since spacing is a separate setting.
+    readonly property real trayIconLoadScale: iconLoadScale(root.barConfig, null)
     readonly property real trayIconSize: root.configuredIconSize
     readonly property real trayItemSize: trayIconSize
+    readonly property int _baseSlotCount: displayedMainBarItems.length + (hasHiddenItems ? 1 : 0)
+    readonly property real _basePrimarySize: _baseSlotCount > 0 ? (_baseSlotCount * trayItemSize + Math.max(0, _baseSlotCount - 1) * configuredIconSpacing) : 0
+
+    // Custom: inline copy of upstream's DockConfig.iconLoadScale(), whose JS file is imported by a
+    // path relative to the shell's tree
+    function iconLoadScale(config, options) {
+        const magnified = config?.magnification ? Math.max(1.05, Math.min(2.0, (config.magnificationScale ?? 130) / 100)) : 1;
+        const enlarged = options?.enlargeOnHover ? (options.enlargePercentage ?? 125) / 100 : 1;
+        return Math.max(1, magnified * enlarged);
+    }
 
     readonly property string autoBarShadowDirection: {
         const edge = root.axis?.edge;
@@ -549,13 +532,58 @@ BasePill {
     content: Component {
         Item {
             readonly property var layoutItem: layoutLoader.item
-            implicitWidth: layoutLoader.item ? layoutLoader.item.implicitWidth : 0
-            implicitHeight: layoutLoader.item ? layoutLoader.item.implicitHeight : 0
+
+            function resolvedImplicitSize(primaryAxis, measured) {
+                if (root.allTrayItems.length === 0)
+                    return 0;
+                return Math.max(primaryAxis ? root._basePrimarySize : 0, measured ?? 0);
+            }
+
+            implicitWidth: root.editingPlaceholder ? placeholderGrid.implicitWidth : resolvedImplicitSize(!root.isVerticalOrientation, layoutItem?.implicitWidth)
+            implicitHeight: root.editingPlaceholder ? placeholderGrid.implicitHeight : resolvedImplicitSize(root.isVerticalOrientation, layoutItem?.implicitHeight)
 
             Loader {
                 id: layoutLoader
                 anchors.centerIn: parent
+                visible: !root.editingPlaceholder
                 sourceComponent: root.isVerticalOrientation ? columnComp : rowComp
+            }
+
+            Grid {
+                id: placeholderGrid
+                anchors.centerIn: parent
+                visible: root.editingPlaceholder
+                columns: root.isVerticalOrientation ? 1 : 3
+                spacing: root.configuredIconSpacing
+
+                Repeater {
+                    model: ["forum", "translate", "cloud_sync"]
+
+                    Item {
+                        required property string modelData
+                        required property int index
+                        width: root.isVerticalOrientation ? root.barThickness : root.trayItemSize
+                        height: root.isVerticalOrientation ? root.trayItemSize : root.barThickness
+
+                        BarPillSurface {
+                            width: root.trayItemSize
+                            height: root.trayItemSize
+                            anchors.centerIn: parent
+                            style: BarMetrics.widgetStyle(root.barConfig)
+                            vertical: root.isVerticalOrientation
+                            joinedStart: style === "segments" && index > 0
+                            joinedEnd: style === "segments" && index < 2
+                            color: "transparent"
+
+                            DIcon {
+                                anchors.centerIn: parent
+                                name: modelData
+                                size: root.trayIconSize
+                                color: Theme.widgetIconColor
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -689,6 +717,7 @@ BasePill {
                     tray: root
                     trayItem: trayItem
                     source: iconSource
+                    loadScale: root.trayIconLoadScale
                 }
 
                 DRipple {
@@ -808,6 +837,7 @@ BasePill {
                     tray: root
                     trayItem: delegateRoot.trayItem
                     source: delegateRoot.iconSource
+                    loadScale: root.trayIconLoadScale
                 }
 
                 DRipple {
@@ -1120,12 +1150,16 @@ BasePill {
         if (!screen)
             return;
 
+        const point = Qt.point(gx - (screen.x || 0), gy - (screen.y || 0));
+        showForTrayItemAtScreenPoint(item, point, triggerWidth, screen, axisObj, byHover);
+    }
+
+    function showForTrayItemAtScreenPoint(item, point, triggerWidth, screen, axisObj, byHover) {
         trayMenuState.close();
 
         const barPosition = (axisObj?.edge === "left") ? 2 : ((axisObj?.edge === "right") ? 3 : ((axisObj?.edge === "top") ? 0 : 1));
-        const localPos = Qt.point(gx - (screen.x || 0), gy - (screen.y || 0));
         const tw = triggerWidth || root.width;
-        const pos = SettingsData.getPopupTriggerPosition(localPos, screen, root.barThickness, tw, root.barSpacing, barPosition, root.barConfig);
+        const pos = SettingsData.getPopupTriggerPosition(point, screen, root.barThickness, tw, root.barSpacing, barPosition, root.barConfig);
 
         const registration = BarWidgetService.registrationForItem(root);
         if (registration?.context?.owner?.overflowAnchor)
@@ -1156,10 +1190,11 @@ BasePill {
         if (!screen)
             return;
 
-        const anchorY = (vertical && anchor) ? (anchor.height / 2 + root.minTooltipY) : 0;
-        const globalPos = anchor ? anchor.mapToGlobal(0, anchorY) : Qt.point(0, 0);
+        const anchorY = (vertical && anchor) ? anchor.height / 2 : 0;
+        const surface = BarWidgetService.registrationForItem(root)?.context?.surface;
+        const point = anchor ? (surface?.screenPoint(anchor, 0, anchorY) ?? anchor.mapToItem(null, 0, anchorY)) : Qt.point(0, 0);
         const triggerWidth = anchor ? anchor.width : root.width;
-        showForTrayItemAtGlobalPoint(item, globalPos.x, globalPos.y, triggerWidth, screen, atBottom, vertical, axisObj, byHover);
+        showForTrayItemAtScreenPoint(item, point, triggerWidth, screen, axisObj, byHover);
     }
 
     function _trayLayoutRoot() {

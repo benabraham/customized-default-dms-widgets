@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import qs.Common
+import qs.Modules.DBar.Widgets as DBarWidgets
 import qs.Modules.Plugins
 import qs.Services
 import qs.DCommon.Widgets
@@ -19,19 +20,6 @@ BasePill {
 
     property var widgetData: null
     property var hoveredItem: null
-
-    onHoveredItemChanged: {
-        if (hoveredItem)
-            return;
-        hideTooltip();
-    }
-
-    function hideTooltip() {
-        if (tooltipLoader.item)
-            tooltipLoader.item.hide();
-        tooltipLoader.active = false;
-    }
-
     property var topBar: null
     property Item windowRoot: (Window.window ? Window.window.contentItem : null)
 
@@ -225,6 +213,7 @@ BasePill {
     }
 
     readonly property bool _currentWorkspace: root.opt("runningAppsCurrentWorkspace")
+    readonly property bool _otherWorkspaces: root.opt("runningAppsOtherWorkspaces")
     readonly property bool _currentMonitor: root.opt("runningAppsCurrentMonitor")
     readonly property bool _groupByApp: root.opt("runningAppsGroupByApp")
     readonly property bool _compactMode: root.opt("runningAppsCompactMode")
@@ -236,8 +225,15 @@ BasePill {
         if (!toplevels || toplevels.length === 0)
             return [];
 
-        if (_currentWorkspace)
+        if (_currentWorkspace) {
             toplevels = CompositorService.filterCurrentWorkspace(toplevels, parentScreen?.name) || [];
+        } else if (_otherWorkspaces) {
+            const current = CompositorService.filterCurrentWorkspace(toplevels, parentScreen?.name);
+            if (current && current !== toplevels) {
+                const currentSet = new Set(current);
+                toplevels = toplevels.filter(t => !currentSet.has(t));
+            }
+        }
         if (_currentMonitor)
             toplevels = CompositorService.filterCurrentDisplay(toplevels, parentScreen?.name) || [];
         return toplevels;
@@ -357,7 +353,10 @@ BasePill {
     readonly property real contentSize: contentItem ? (isVerticalOrientation ? contentItem.implicitHeight : contentItem.implicitWidth) : 0
     readonly property real calculatedSize: contentSize + horizontalPadding * 2
 
-    visible: windowCount > 0
+    property bool editingBar: false
+    readonly property bool editingPlaceholder: windowCount === 0 && editingBar
+
+    visible: windowCount > 0 || editingPlaceholder
 
     // ── Title debounce cache (lives at root so it survives delegate recreation) ──
     // Maps stableId -> { debounced: "visible title", pending: "latest raw title" }
@@ -795,13 +794,75 @@ BasePill {
     // ── Content (upstream BasePill pattern) ──
     content: Component {
         Item {
-            implicitWidth: layoutLoader.item ? layoutLoader.item.implicitWidth : 0
-            implicitHeight: layoutLoader.item ? layoutLoader.item.implicitHeight : 0
+            implicitWidth: root.editingPlaceholder ? placeholderGrid.implicitWidth : (layoutLoader.item ? layoutLoader.item.implicitWidth : 0)
+            implicitHeight: root.editingPlaceholder ? placeholderGrid.implicitHeight : (layoutLoader.item ? layoutLoader.item.implicitHeight : 0)
 
             Loader {
                 id: layoutLoader
                 anchors.centerIn: parent
+                visible: !root.editingPlaceholder
                 sourceComponent: root.isVerticalOrientation ? columnLayout : rowLayout
+            }
+
+            // Custom: upstream's placeholder drawn with our pill colors, icon size and spacing
+            Grid {
+                id: placeholderGrid
+                anchors.centerIn: parent
+                visible: root.editingPlaceholder
+                columns: root.isVerticalOrientation ? 1 : 3
+                spacing: Theme.spacingXS
+
+                Repeater {
+                    model: [
+                        { icon: "terminal", label: I18n.tr("Terminal", "Placeholder running app label while editing the bar") },
+                        { icon: "language", label: I18n.tr("Web browser", "Placeholder running app label while editing the bar") },
+                        { icon: "folder", label: I18n.tr("Files", "Placeholder running app label while editing the bar") }
+                    ]
+
+                    Item {
+                        id: placeholderItem
+                        required property var modelData
+                        required property int index
+                        readonly property bool isFocused: index === 0
+                        readonly property real visualWidth: (root._compactMode || root.isVerticalOrientation) ? root.appIconSize + root.pillPadding * 2 : root.pillPadding + root.appIconSize + root.iconTitleSpacing + placeholderLabel.implicitWidth + root.pillPadding
+
+                        width: root.isVerticalOrientation ? root.barThickness : visualWidth
+                        height: root.isVerticalOrientation ? root.appIconSize + root.pillPadding * 2 : root.barThickness
+
+                        Rectangle {
+                            width: placeholderItem.visualWidth
+                            height: parent.height
+                            anchors.centerIn: parent
+                            topLeftRadius: root.topLeftRadius
+                            topRightRadius: root.topRightRadius
+                            bottomLeftRadius: root.bottomLeftRadius
+                            bottomRightRadius: root.bottomRightRadius
+                            color: placeholderItem.isFocused ? Theme.withAlpha(root.focusedColor, root.focusedOpacity / 100) : Theme.withAlpha(root.unfocusedColor, root.unfocusedOpacity / 100)
+
+                            DIcon {
+                                id: placeholderIcon
+                                anchors.left: parent.left
+                                anchors.leftMargin: root.pillPadding
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: placeholderItem.modelData.icon
+                                size: root.appIconSize
+                                color: root.getTextColor(placeholderItem.isFocused)
+                            }
+
+                            StyledText {
+                                id: placeholderLabel
+                                anchors.left: placeholderIcon.right
+                                anchors.leftMargin: root.iconTitleSpacing
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: !root._compactMode && !root.isVerticalOrientation
+                                text: placeholderItem.modelData.label
+                                font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale, root.barConfig?.maximizeWidgetText)
+                                color: root.getTextColor(placeholderItem.isFocused)
+                                maximumLineCount: 1
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -1253,25 +1314,7 @@ BasePill {
                                     }
                                 }
                             }
-                            onEntered: {
-                                root.hoveredItem = delegateItem;
-                                tooltipLoader.active = true;
-                                if (tooltipLoader.item) {
-                                    if (root.isVerticalOrientation) {
-                                        const localPos = delegateItem.mapToItem(null, delegateItem.width / 2, delegateItem.height / 2);
-                                        const tooltipX = root.axis?.edge === "left" ? (root.barThickness + root.barSpacing + Theme.spacingXS) : (root.parentScreen.width - root.barThickness - root.barSpacing - Theme.spacingXS);
-                                        const isLeft = root.axis?.edge === "left";
-                                        const adjustedY = localPos.y + root.minTooltipY;
-                                        tooltipLoader.item.show(delegateItem.tooltipText, tooltipX, adjustedY, root.parentScreen, isLeft, !isLeft);
-                                    } else {
-                                        const localPos = delegateItem.mapToItem(null, delegateItem.width / 2, delegateItem.height);
-                                        const screenHeight = root.parentScreen ? root.parentScreen.height : Screen.height;
-                                        const isBottom = root.axis?.edge === "bottom";
-                                        const tooltipY = isBottom ? (screenHeight - root.barThickness - root.barSpacing - Theme.spacingXS - 35) : (root.barThickness + root.barSpacing + Theme.spacingXS);
-                                        tooltipLoader.item.show(delegateItem.tooltipText, localPos.x, tooltipY, root.parentScreen, false, false);
-                                    }
-                                }
-                            }
+                            onEntered: root.hoveredItem = delegateItem
                             onExited: {
                                 if (root.hoveredItem === delegateItem)
                                     root.hoveredItem = null;
@@ -1734,25 +1777,7 @@ BasePill {
                                 }
                             }
                         }
-                        onEntered: {
-                            root.hoveredItem = delegateItem;
-                            tooltipLoader.active = true;
-                            if (tooltipLoader.item) {
-                                if (root.isVerticalOrientation) {
-                                    const localPos = delegateItem.mapToItem(null, delegateItem.width / 2, delegateItem.height / 2);
-                                    const tooltipX = root.axis?.edge === "left" ? (root.barThickness + root.barSpacing + Theme.spacingXS) : (root.parentScreen.width - root.barThickness - root.barSpacing - Theme.spacingXS);
-                                    const isLeft = root.axis?.edge === "left";
-                                    const adjustedY = localPos.y + root.minTooltipY;
-                                    tooltipLoader.item.show(delegateItem.tooltipText, tooltipX, adjustedY, root.parentScreen, isLeft, !isLeft);
-                                } else {
-                                    const localPos = delegateItem.mapToItem(null, delegateItem.width / 2, delegateItem.height);
-                                    const screenHeight = root.parentScreen ? root.parentScreen.height : Screen.height;
-                                    const isBottom = root.axis?.edge === "bottom";
-                                    const tooltipY = isBottom ? (screenHeight - root.barThickness - root.barSpacing - Theme.spacingXS - 35) : (root.barThickness + root.barSpacing + Theme.spacingXS);
-                                    tooltipLoader.item.show(delegateItem.tooltipText, localPos.x, tooltipY, root.parentScreen, false, false);
-                                }
-                            }
-                        }
+                        onEntered: root.hoveredItem = delegateItem
                         onExited: {
                             if (root.hoveredItem === delegateItem)
                                 root.hoveredItem = null;
@@ -1810,12 +1835,12 @@ BasePill {
     }
 
     // ── Tooltip ──
-    Loader {
-        id: tooltipLoader
-
-        active: false
-
-        sourceComponent: DTooltip {}
+    DBarWidgets.PillTooltip {
+        id: tooltip
+        pill: root
+        anchorItem: root.hoveredItem
+        hovered: root.hoveredItem !== null
+        text: root.hoveredItem?.tooltipText ?? ""
     }
 
     // ── Context menu ──
@@ -1830,7 +1855,7 @@ BasePill {
     }
 
     function openContextMenu(toplevelObject, item) {
-        root.hideTooltip();
+        tooltip.suppress();
         windowContextMenu.currentWindow = toplevelObject ?? null;
         windowContextMenu.openFromBar(item ? root.menuAnchorFor(item) : root.contextMenuAnchor());
     }

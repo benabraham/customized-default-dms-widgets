@@ -22,14 +22,14 @@ BasePill {
     // the side sections — it shrinks the pill toward minimumPrimarySize before overflowing anything.
     property real allottedPrimarySize: 0
     property real availableWidth: allottedPrimarySize > 0 ? allottedPrimarySize : maxWidth
-    readonly property real naturalPrimarySize: isVerticalOrientation ? height : !hasWindowsOnCurrentWorkspace ? 0 : Theme.pxCeil(Math.min(contentItem?.naturalWidth ?? 0, maxWidth - horizontalPadding * 2) + horizontalPadding * 2, dpr)
+    readonly property real naturalPrimarySize: isVerticalOrientation ? height : !shown ? 0 : Theme.pxCeil(Math.min(contentItem?.naturalWidth ?? 0, maxWidth - horizontalPadding * 2) + horizontalPadding * 2, dpr)
     readonly property real minimumPrimarySize: isVerticalOrientation ? height : Math.min(naturalPrimarySize, Theme.snap((contentItem?.minimumWidth ?? 0) + horizontalPadding * 2, dpr))
     readonly property real effectiveHorizontalWidth: Math.max(0, Math.min(maxWidth, availableWidth))
     readonly property real effectiveHorizontalInnerWidth: Math.max(0, effectiveHorizontalWidth - horizontalPadding * 2)
     property Toplevel activeWindow: null
     property var activeDesktopEntry: null
     readonly property string coreIcon: AppSearchService.windowIcon(activeWindow?.appId, activeWindow)
-    property bool isHovered: mouseArea.containsMouse
+    property bool isHovered: isMouseHovered
     property bool stripAppName: PluginService.loadPluginData("CustomFocusedApp", "stripAppName", true)
     property real appIconSize: PluginService.loadPluginData("CustomFocusedApp", "appIconSize", 28)
     property string iconTitleSpacingPreset: PluginService.loadPluginData("CustomFocusedApp", "iconTitleSpacing", "S")
@@ -167,21 +167,24 @@ BasePill {
             return false;
         return CompositorService.windowOnActiveWorkspace(screenName, activeWindow, popoutVisible);
     }
+    property bool editingBar: false
+    readonly property bool editingPlaceholder: editingBar
+    readonly property bool shown: hasWindowsOnCurrentWorkspace || editingPlaceholder
 
-    width: hasWindowsOnCurrentWorkspace ? (isVerticalOrientation ? barThickness : (effectiveHorizontalInnerWidth > 0 ? visualWidth : 0)) : 0
-    height: hasWindowsOnCurrentWorkspace ? (isVerticalOrientation ? visualHeight : barThickness) : 0
-    visible: hasWindowsOnCurrentWorkspace && (isVerticalOrientation || effectiveHorizontalInnerWidth > 0)
+    width: shown ? (isVerticalOrientation ? barThickness : (effectiveHorizontalInnerWidth > 0 ? visualWidth : 0)) : 0
+    height: shown ? (isVerticalOrientation ? visualHeight : barThickness) : 0
+    visible: shown && (isVerticalOrientation || effectiveHorizontalInnerWidth > 0)
 
     content: Component {
         Item {
             id: contentRoot
-            readonly property bool iconShown: horizontalAppIcon.visible || horizontalFallbackIcon.visible
+            readonly property bool iconShown: horizontalAppIcon.visible || horizontalFallbackIcon.visible || horizontalPlaceholderIcon.visible
             readonly property real iconExtent: iconShown ? root.appIconSize + contentRow.spacing : 0
             // Custom: icon + title only — the app name and separator stay hidden
             readonly property real naturalWidth: iconExtent + (titleText.visible ? titleText.naturalWidth : 0)
             readonly property real minimumWidth: iconExtent + Math.min(root.textSize * 4, titleText.visible ? titleText.naturalWidth : 0)
             implicitWidth: {
-                if (!root.hasWindowsOnCurrentWorkspace)
+                if (!root.shown)
                     return 0;
                 if (root.isVerticalOrientation)
                     return root.widgetThickness - root.horizontalPadding * 2;
@@ -204,7 +207,7 @@ BasePill {
                 anchors.centerIn: parent
                 width: root.appIconSize
                 height: root.appIconSize
-                visible: root.isVerticalOrientation && activeWindow && status === Image.Ready
+                visible: root.isVerticalOrientation && !root.editingPlaceholder && activeWindow && status === Image.Ready
                 source: {
                     if (!activeWindow || !activeWindow.appId)
                         return "";
@@ -226,10 +229,14 @@ BasePill {
             DIcon {
                 anchors.centerIn: parent
                 size: root.appIconSize
-                name: "sports_esports"
+                name: root.editingPlaceholder ? "window" : "sports_esports"
                 color: root.contentColor
                 visible: {
-                    if (!root.isVerticalOrientation || !activeWindow || !activeWindow.appId)
+                    if (!root.isVerticalOrientation)
+                        return false;
+                    if (root.editingPlaceholder)
+                        return true;
+                    if (!activeWindow || !activeWindow.appId)
                         return false;
                     const moddedId = Paths.moddedAppId(activeWindow.appId);
                     return moddedId.toLowerCase().includes("steam_app");
@@ -244,7 +251,7 @@ BasePill {
                 radius: 4
                 color: Theme.secondary
                 visible: {
-                    if (!root.isVerticalOrientation || !activeWindow || !activeWindow.appId)
+                    if (!root.isVerticalOrientation || root.editingPlaceholder || !activeWindow || !activeWindow.appId)
                         return false;
                     if (appIcon.status === Image.Ready)
                         return false;
@@ -284,7 +291,7 @@ BasePill {
 
                     width: root.appIconSize
                     height: root.appIconSize
-                    visible: activeWindow && status === Image.Ready
+                    visible: !root.editingPlaceholder && activeWindow && status === Image.Ready
                     source: activeWindow && activeWindow.appId ? IconThemeService.bareIcon(root.coreIcon || Paths.getAppIcon(activeWindow.appId, activeDesktopEntry)) : ""
                     smooth: true
                     mipmap: true
@@ -301,7 +308,7 @@ BasePill {
                     color: Theme.secondary
                     anchors.verticalCenter: parent.verticalCenter
                     visible: {
-                        if (!activeWindow || !activeWindow.appId)
+                        if (root.editingPlaceholder || !activeWindow || !activeWindow.appId)
                             return false;
                         if (horizontalAppIcon.status === Image.Ready)
                             return false;
@@ -321,6 +328,16 @@ BasePill {
                         font.weight: Font.Bold
                         color: root.contentColor
                     }
+                }
+
+                DIcon {
+                    id: horizontalPlaceholderIcon
+                    width: root.appIconSize
+                    size: root.appIconSize
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "window"
+                    color: root.contentColor
+                    visible: root.editingPlaceholder
                 }
 
                 StyledText {
@@ -350,6 +367,9 @@ BasePill {
                 StyledText {
                     id: titleText
                     text: {
+                        // Custom: the title slot carries upstream's placeholder label, the app name stays hidden
+                        if (root.editingPlaceholder)
+                            return I18n.tr("Focused window", "Placeholder label for the focused window bar widget while editing the bar");
                         const title = activeWindow && activeWindow.title ? activeWindow.title : "";
                         const appName = appText.text;
                         if (!root.stripAppName)
@@ -390,41 +410,12 @@ BasePill {
         y: -root.topMargin
         width: root.width + root.leftMargin + root.rightMargin
         height: root.height + root.topMargin + root.bottomMargin
-        hoverEnabled: root.isVerticalOrientation
         cursorShape: Qt.PointingHandCursor
-        onEntered: {
-            if (root.isVerticalOrientation && activeWindow && activeWindow.appId && root.parentScreen) {
-                tooltipLoader.active = true;
-                if (tooltipLoader.item) {
-                    const localPos = mapToItem(null, width / 2, height / 2);
-                    const currentScreen = root.parentScreen;
-                    // Add minTooltipY offset to account for top bar
-                    const adjustedY = localPos.y + root.minTooltipY;
-                    const tooltipX = root.axis?.edge === "left" ? (Theme.barHeight + (barConfig?.spacing ?? 4) + Theme.spacingXS) : (currentScreen.width - Theme.barHeight - (barConfig?.spacing ?? 4) - Theme.spacingXS);
-
-                    const appName = Paths.getAppName(activeWindow.appId, activeDesktopEntry);
-                    const title = activeWindow.title || "";
-                    const tooltipText = appName + (title ? " • " + title : "");
-
-                    const isLeft = root.axis?.edge === "left";
-                    tooltipLoader.item.show(tooltipText, tooltipX, adjustedY, currentScreen, isLeft, !isLeft);
-                }
-            }
-        }
-        onExited: {
-            if (tooltipLoader.item) {
-                tooltipLoader.item.hide();
-            }
-            tooltipLoader.active = false;
-        }
-
         acceptedButtons: Qt.LeftButton
         onClicked: {
             if (!activeWindow || !root.parentScreen)
                 return;
-            if (tooltipLoader.item)
-                tooltipLoader.item.hide();
-            tooltipLoader.active = false;
+            tooltip.suppress();
 
             // No context menu from inside the overflow popup; behave like a task switcher.
             const owner = BarWidgetService.registrationForItem(root)?.context?.owner;
@@ -443,10 +434,17 @@ BasePill {
         }
     }
 
-    Loader {
-        id: tooltipLoader
-        active: false
-        sourceComponent: DTooltip {}
+    PillTooltip {
+        id: tooltip
+        pill: root
+        anchorItem: mouseArea
+        text: {
+            if (!root.isVerticalOrientation || !root.activeWindow?.appId)
+                return "";
+            const appName = Paths.getAppName(root.activeWindow.appId, root.activeDesktopEntry);
+            const title = root.activeWindow.title || "";
+            return appName + (title ? " • " + title : "");
+        }
     }
 
     Loader {
