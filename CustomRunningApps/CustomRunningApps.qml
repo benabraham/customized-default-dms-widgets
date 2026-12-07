@@ -203,7 +203,7 @@ BasePill {
                 "wingSize": 0
             };
         }
-        const barPosition = axis.edge === "left" ? 2 : (axis.edge === "right" ? 3 : (axis.edge === "top" ? 0 : 1));
+        const barPosition = axis?.edge === "left" ? 2 : (axis?.edge === "right" ? 3 : (axis?.edge === "top" ? 0 : 1));
         return SettingsData.getBarBounds(parentScreen, effectiveBarThickness, barPosition, barConfig);
     }
 
@@ -958,7 +958,7 @@ BasePill {
                             widthManager.register(stableId, naturalTextWidth)
                         }
                         Component.onDestruction: {
-                            widthManager.unregister(stableId);
+                            widthManager?.unregister(stableId);
                             if (root?.hoveredItem === delegateItem)
                                 root.hoveredItem = null;
                         }
