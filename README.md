@@ -4,11 +4,11 @@ Modified copies of DMS built-in widgets. The code is copied from DankMaterialShe
 
 ## Upstream Revision
 
-**Last synced:** 2026-12-07
-**Base commit:** `d17e46b7` (fix(settings): use SettingsPage in AutoStartTab for consistent alignment (#4549)) — `upstream/master` tip
+**Last synced:** 2026-12-12
+**Base commit:** `ebf763cd` (shared: bump qt-base & dux-go) — `upstream/master` tip
 **Repository:** https://github.com/AvengeMedia/DankMaterialShell
 
-> Local clone lives at `~/code/_forks/DankMaterialShell` (branch `feature/ddc-controls`, HEAD `c385f192` = `upstream/master` tip `d17e46b7` + 19 fork commits). The running shell is `qs -p ~/code/_forks/DankMaterialShell/quickshell`, i.e. that working tree, launched through `~/.local/bin/dms` (`dms 2.2-beta+date=2026-12-06_c385f19`), so every upstream API is in it. The Nix *profile* (`/etc/profiles/per-user/srb/bin/dms`) still ships only the Go CLI — `~/.local/bin` has to stay ahead of the profile on `PATH`.
+> Local clone lives at `~/code/_forks/DankMaterialShell` (branch `feature/ddc-controls`, HEAD `291047c2` = `upstream/master` tip `ebf763cd` + 19 fork commits). The running shell is `qs -p ~/code/_forks/DankMaterialShell/quickshell`, i.e. that working tree, launched through `~/.local/bin/dms` (`dms 2.2-beta+date=2026-12-12_dirty`), so every upstream API is in it. The Nix *profile* (`/etc/profiles/per-user/srb/bin/dms`) still ships only the Go CLI — `~/.local/bin` has to stay ahead of the profile on `PATH`.
 
 ### Applied in this sync (since `ce9b7f2c`)
 
@@ -227,6 +227,8 @@ names, `import qs.DCommon.Widgets` next to `qs.Widgets`, and `qs.Modules.DBar[.W
 - **CustomMedia** — `49d7d6b2` bar lyric line + track tooltip, `2a8368a8` cover art, `a8146d2c`
   flex sizing, all *adapted*. Lyrics and cover art are `PluginService` toggles (`showLyrics`,
   `showCoverArt`, default off), not the `mediaShowLyrics` / `mediaShowCoverArt` widget options.
+  Upstream's `mediaAdaptiveLyricsWidth` is the `adaptiveLyricsWidth` toggle (default off); it
+  sizes the pill to each lyric line in unlimited mode only, since fixed sizes keep their width.
   The text slot's natural width is our `textWidth` (or the title's width in unlimited mode), and
   it keeps that width while a lyric line shows. `hideIcon` now hides only the icon/visualizer
   slot, in both orientations; it used to apply to the horizontal layout only.

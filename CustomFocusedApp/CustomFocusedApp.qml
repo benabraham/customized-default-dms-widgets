@@ -230,7 +230,7 @@ BasePill {
                 anchors.centerIn: parent
                 size: root.appIconSize
                 name: root.editingPlaceholder ? "window" : "sports_esports"
-                color: root.contentColor
+                color: Theme.widgetIconColor
                 visible: {
                     if (!root.isVerticalOrientation)
                         return false;

@@ -54,12 +54,21 @@ BasePill {
                 return;
             root.showLyrics = PluginService.loadPluginData("CustomMedia", "showLyrics", false);
             root.showCoverArt = PluginService.loadPluginData("CustomMedia", "showCoverArt", false);
+            root.adaptiveLyricsWidth = PluginService.loadPluginData("CustomMedia", "adaptiveLyricsWidth", false);
         }
     }
 
+    // Custom: upstream's mediaAdaptiveLyricsWidth widget option, as a plugin setting; it applies in unlimited mode only
+    property bool adaptiveLyricsWidth: PluginService.loadPluginData("CustomMedia", "adaptiveLyricsWidth", false)
     property real allottedPrimarySize: 0
+    property bool layoutShrunk: false
     readonly property real naturalPrimarySize: isVerticalOrientation ? height : !shown ? 0 : Theme.pxCeil((editingPlaceholder ? (contentItem?.implicitWidth ?? 0) : (contentItem?.naturalContentWidth ?? 0)) + horizontalPadding * 2, dpr)
     readonly property real minimumPrimarySize: isVerticalOrientation ? height : !shown ? 0 : Theme.snap((editingPlaceholder ? (contentItem?.implicitWidth ?? 0) : (contentItem?.fixedContentWidth ?? 0)) + horizontalPadding * 2, dpr)
+    onAllottedPrimarySizeChanged: layoutShrunk = allottedPrimarySize > 0 && allottedPrimarySize < naturalPrimarySize
+    onNaturalPrimarySizeChanged: {
+        if (allottedPrimarySize <= 0 || naturalPrimarySize <= allottedPrimarySize)
+            layoutShrunk = false;
+    }
     readonly property bool lyricsEnabled: showLyrics && LyricsService.allowed
     readonly property bool coverArtEnabled: showCoverArt
     readonly property string coverArtUrl: coverArtEnabled && activePlayer && TrackArtService.artReadyFor(activePlayer) ? TrackArtService.resolvedArtUrl : ""
@@ -82,6 +91,7 @@ BasePill {
         const parts = controller.lines[controller.activeIndex]?.parts ?? [];
         return parts.some(part => lyricHasWords(part.x));
     }
+    readonly property bool lyricFitted: lyricActive && adaptiveLyricsWidth && textWidth < 0
     // Custom: inlines upstream's LyricLayout.hasWords(), whose JS file is imported by a relative
     // path that does not resolve from the plugins directory
     function lyricHasWords(text) {
@@ -316,7 +326,7 @@ BasePill {
             anchors.centerIn: parent
             name: parent.iconName
             size: 12 * root.contentScale
-            color: root.contentColor
+            color: Theme.widgetIconColor
         }
     }
 
@@ -327,10 +337,18 @@ BasePill {
             // Natural width of the text slot. Fixed sizes use their pixel width; unlimited mode uses the
             // title's width. While a lyric line shows, the slot keeps that width (a lyric line has no
             // natural width; mediaText stays alive with the title) so the pill does not jump per line.
+            // Custom: adaptiveLyricsWidth sizes the unlimited slot to the lyric line instead, unless the bar shrank the pill.
+            // Reads layoutShrunk directly: through another binding it can be stale here and loop with textBudget.
             readonly property real measuredNaturalTextWidth: {
                 if (!root.playerAvailable || root.textWidth === 0)
                     return 0;
-                return root.textWidth > 0 ? root.textWidth : mediaText.implicitTextWidth;
+                if (root.textWidth > 0)
+                    return root.textWidth;
+                if (root.lyricActive && root.adaptiveLyricsWidth && !root.layoutShrunk) {
+                    const lineWidth = lyricLine.lineWidth;
+                    return isFinite(lineWidth) && lineWidth > 0 ? Math.ceil(lineWidth) : 0;
+                }
+                return mediaText.implicitTextWidth;
             }
             // Metadata is briefly empty between tracks; keep the last width so the pill does not collapse and regrow.
             property real heldTextWidth: 0
@@ -344,11 +362,14 @@ BasePill {
                 return measuredNaturalTextWidth > 0 ? measuredNaturalTextWidth : heldTextWidth;
             }
             readonly property real fixedContentWidth: root.badgeExtent + 64 * root.contentScale + Theme.spacingXS * 2
-            readonly property real textBudget: root.allottedPrimarySize > 0 ? Math.max(0, root.allottedPrimarySize - root.horizontalPadding * 2 - fixedContentWidth - Theme.spacingXS) : Infinity
+            readonly property real textBudget: root.layoutShrunk ? Math.max(0, root.allottedPrimarySize - root.horizontalPadding * 2 - fixedContentWidth - Theme.spacingXS) : Infinity
             readonly property real measuredTextWidth: Math.min(naturalTextWidth, textBudget)
             readonly property real naturalContentWidth: fixedContentWidth + (naturalTextWidth > 0 ? naturalTextWidth + Theme.spacingXS : 0)
+            readonly property int horizontalContentWidth: fixedContentWidth + (measuredTextWidth > 0 ? measuredTextWidth + Theme.spacingXS : 0)
 
-            implicitWidth: root.editingPlaceholder ? (root.isVerticalOrientation ? verticalPlaceholder.implicitWidth : horizontalPlaceholder.implicitWidth) : (root.playerAvailable ? (root.isVerticalOrientation ? root.currentContentWidth : mediaRow.implicitWidth) : 0)
+            property real animatedWidth: root.editingPlaceholder ? (root.isVerticalOrientation ? verticalPlaceholder.implicitWidth : horizontalPlaceholder.implicitWidth) : (root.playerAvailable ? (root.isVerticalOrientation ? root.currentContentWidth : horizontalContentWidth) : 0)
+            // A fractional width flips the centred content a pixel back and forth while the pill resizes.
+            implicitWidth: Theme.snap(animatedWidth, root.dpr)
             implicitHeight: root.editingPlaceholder ? (root.isVerticalOrientation ? verticalPlaceholder.implicitHeight : horizontalPlaceholder.implicitHeight) : (root.playerAvailable ? root.currentContentHeight : 0)
             opacity: root.shown ? 1 : 0
 
@@ -360,11 +381,12 @@ BasePill {
                 }
             }
 
-            Behavior on implicitWidth {
+            Behavior on animatedWidth {
                 NumberAnimation {
-                    duration: Theme.expressiveDurations.expressiveDefaultSpatial
+                    // A spatial curve overshoots, which reads as a bounce when every lyric line resizes the pill.
+                    duration: root.lyricFitted ? Theme.expressiveDurations.expressiveSlowEffects : Theme.expressiveDurations.expressiveDefaultSpatial
                     easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
+                    easing.bezierCurve: root.lyricFitted ? Theme.expressiveCurves.expressiveSlowEffects : Theme.expressiveCurves.expressiveDefaultSpatial
                 }
             }
 
@@ -543,22 +565,15 @@ BasePill {
                         }
 
                         anchors.verticalCenter: parent.verticalCenter
-                        width: contentRoot.measuredTextWidth
+                        // Follows the one animated pill width; a second animation here drifts out of step with it.
+                        width: Math.max(0, contentRoot.width - contentRoot.fixedContentWidth - Theme.spacingXS)
                         height: root.widgetThickness
                         visible: {
                             const size = widgetData?.mediaSize !== undefined ? widgetData.mediaSize : root.pluginMediaSize;
                             return size > 0;
                         }
-                        clip: textWidth > 0 || contentRoot.measuredTextWidth < contentRoot.naturalTextWidth
+                        clip: textWidth > 0 || contentRoot.measuredTextWidth < contentRoot.naturalTextWidth || width < contentRoot.measuredTextWidth
                         color: "transparent"
-
-                        Behavior on width {
-                            NumberAnimation {
-                                duration: Theme.expressiveDurations.expressiveDefaultSpatial
-                                easing.type: Easing.BezierSpline
-                                easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
-                            }
-                        }
 
                         ScrollingText {
                             id: mediaText
@@ -573,7 +588,9 @@ BasePill {
                         }
 
                         DBarWidgets.MediaLyricLine {
-                            width: contentRoot.measuredTextWidth
+                            id: lyricLine
+                            width: parent.width
+                            maxWidth: root.textWidth > 0 ? Math.min(root.textWidth, contentRoot.textBudget) : contentRoot.textBudget
                             height: parent.height
                             visible: root.lyricActive
                             controller: LyricsService.controller

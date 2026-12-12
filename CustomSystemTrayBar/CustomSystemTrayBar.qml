@@ -79,7 +79,7 @@ BasePill {
     readonly property real configuredIconSpacing: spacerValue(iconSpacingPreset)
     property real sectionAvailablePrimarySize: 0
     readonly property var hiddenTrayIds: TrayMenuManager.envHiddenTrayIds
-    readonly property var allTrayItems: TrayMenuManager.filterEnvHidden(SystemTray.items.values)
+    readonly property var allTrayItems: TrayMenuManager.filterHidden(SystemTray.items.values)
     function getTrayItemKey(item) {
         return TrayMenuManager.getTrayItemKey(item, root.allTrayItems);
     }
@@ -561,7 +561,6 @@ BasePill {
 
                     Item {
                         required property string modelData
-                        required property int index
                         width: root.isVerticalOrientation ? root.barThickness : root.trayItemSize
                         height: root.isVerticalOrientation ? root.trayItemSize : root.barThickness
 
@@ -571,8 +570,6 @@ BasePill {
                             anchors.centerIn: parent
                             style: BarMetrics.widgetStyle(root.barConfig)
                             vertical: root.isVerticalOrientation
-                            joinedStart: style === "segments" && index > 0
-                            joinedEnd: style === "segments" && index < 2
                             color: "transparent"
 
                             DIcon {
@@ -621,7 +618,7 @@ BasePill {
                         anchors.centerIn: parent
                         name: root.toggleIconName()
                         size: root.trayIconSize
-                        color: Theme.widgetTextColor
+                        color: Theme.widgetIconColor
                     }
 
                     DRipple {
@@ -808,10 +805,6 @@ BasePill {
                 }
             }
 
-            readonly property int groupCount: root.displayedMainBarItems.length
-            readonly property bool reversedRow: !root.isVerticalOrientation && root.reverseInlineHorizontal
-            readonly property bool atStart: reversedRow ? index === groupCount - 1 : index === 0
-            readonly property bool atEnd: reversedRow ? index === 0 : index === groupCount - 1
             BarPillSurface {
                 id: visualContent
                 width: root.trayItemSize
@@ -819,8 +812,6 @@ BasePill {
                 anchors.centerIn: parent
                 style: BarMetrics.widgetStyle(root.barConfig)
                 vertical: root.isVerticalOrientation
-                joinedStart: style === "segments" && !delegateRoot.atStart
-                joinedEnd: style === "segments" && !delegateRoot.atEnd
                 pressed: trayItemArea.pressed
                 color: trayItemArea.containsMouse || trayItemArea.pressed ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
                 border.width: dragHandler.dragging ? Theme.outlineWidthFocused : 0
@@ -969,7 +960,7 @@ BasePill {
                         anchors.centerIn: parent
                         name: root.toggleIconName()
                         size: root.trayIconSize
-                        color: Theme.widgetTextColor
+                        color: Theme.widgetIconColor
                     }
 
                     DRipple {

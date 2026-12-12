@@ -55,6 +55,13 @@ PluginSettings {
     }
 
     ToggleSetting {
+        settingKey: "adaptiveLyricsWidth"
+        label: "Fit Width to Lyrics"
+        description: "In unlimited mode, size the pill to each lyric line instead of the track title"
+        defaultValue: false
+    }
+
+    ToggleSetting {
         settingKey: "showCoverArt"
         label: "Show Cover Art"
         description: "Show the album cover next to the title"
