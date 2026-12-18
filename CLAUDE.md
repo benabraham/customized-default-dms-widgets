@@ -23,7 +23,7 @@ No build/lint/test commands - QML plugins are loaded directly by DMS at runtime.
 **Never run `dms restart` from an agent tool call.** The respawned daemon inherits the tool's
 transient stdio and process group, so the shell dies the moment the call returns — leaving the user
 with no bar. Ask the user to run it, or start it fully detached:
-`setsid nohup ~/.local/bin/dms -c ~/code/_forks/DankMaterialShell/quickshell run -d > /tmp/dms-shell.log 2>&1 < /dev/null & disown`.
+`setsid nohup ~/.local/bin/dms -c ~/code/_forks/DankMaterialShell/DankMaterialShell/quickshell run -d > /tmp/dms-shell.log 2>&1 < /dev/null & disown`.
 The `-c` is required: without it the wrapper runs the Nix store copy of the shell, not the fork
 working tree (`qs -p /nix/store/…` instead of `qs -p ~/code/_forks/…`).
 Wrapping `dms restart` itself in `setsid nohup … & disown` does **not** work: it signals the

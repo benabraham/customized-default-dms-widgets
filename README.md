@@ -8,7 +8,7 @@ Modified copies of DMS built-in widgets. The code is copied from DankMaterialShe
 **Base commit:** `ebf763cd` (shared: bump qt-base & dux-go) — `upstream/master` tip
 **Repository:** https://github.com/AvengeMedia/DankMaterialShell
 
-> Local clone lives at `~/code/_forks/DankMaterialShell` (branch `feature/ddc-controls`, HEAD `291047c2` = `upstream/master` tip `ebf763cd` + 19 fork commits). The running shell is `qs -p ~/code/_forks/DankMaterialShell/quickshell`, i.e. that working tree, launched through `~/.local/bin/dms` (`dms 2.2-beta+date=2026-12-12_dirty`), so every upstream API is in it. The Nix *profile* (`/etc/profiles/per-user/srb/bin/dms`) still ships only the Go CLI — `~/.local/bin` has to stay ahead of the profile on `PATH`.
+> Local clone lives at `~/code/_forks/DankMaterialShell/DankMaterialShell` (branch `feature/ddc-controls`, HEAD `291047c2` = `upstream/master` tip `ebf763cd` + 19 fork commits). The running shell is `qs -p ~/code/_forks/DankMaterialShell/DankMaterialShell/quickshell`, i.e. that working tree, launched through `~/.local/bin/dms` (`dms 2.2-beta+date=2026-12-12_dirty`), so every upstream API is in it. The Nix *profile* (`/etc/profiles/per-user/srb/bin/dms`) still ships only the Go CLI — `~/.local/bin` has to stay ahead of the profile on `PATH`.
 
 ### Applied in this sync (since `ce9b7f2c`)
 
