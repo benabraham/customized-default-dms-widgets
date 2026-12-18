@@ -4,10 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Custom QML plugins for DankMaterialShell (a Quickshell-based desktop shell). These are modified copies of DMS built-in widgets with specific customizations applied.
+Custom QML plugins for Dux Modular Shell (DMS, a Quickshell-based desktop shell). These are modified copies of DMS built-in widgets with specific customizations applied.
 
-**Upstream:** https://github.com/AvengeMedia/DankMaterialShell
+**Upstream:** https://github.com/duxlabs-dev/dux-shell
 **Original widgets path:** `quickshell/Modules/DBar/Widgets/` (`DankBar` until 2026-10-05)
+
+**Where it lives:** this repo is `~/code/_private/dms-plugins` (moved from `~/.config/dms/plugins` on 2026-12-18). DMS loads plugins from `~/.config/dms/plugins`, where each plugin folder here, and `.monitor-common`, is a symlink back to this repo. The links are declared in `~/nixos/home.nix` (`ownDmsPlugin`): **a new plugin folder needs its line there**, then a rebuild (or the same `ln -s` by hand until then). Plugins installed from the DMS store (`dockerManager`) and `.repos` stay real folders in `~/.config/dms/plugins`, outside this repo.
 
 ## Development
 
@@ -23,7 +25,7 @@ No build/lint/test commands - QML plugins are loaded directly by DMS at runtime.
 **Never run `dms restart` from an agent tool call.** The respawned daemon inherits the tool's
 transient stdio and process group, so the shell dies the moment the call returns — leaving the user
 with no bar. Ask the user to run it, or start it fully detached:
-`setsid nohup ~/.local/bin/dms -c ~/code/_forks/DankMaterialShell/DankMaterialShell/quickshell run -d > /tmp/dms-shell.log 2>&1 < /dev/null & disown`.
+`setsid nohup ~/.local/bin/dms -c ~/code/_forks/dux-shell/dux-shell/quickshell run -d > /tmp/dms-shell.log 2>&1 < /dev/null & disown`.
 The `-c` is required: without it the wrapper runs the Nix store copy of the shell, not the fork
 working tree (`qs -p /nix/store/…` instead of `qs -p ~/code/_forks/…`).
 Wrapping `dms restart` itself in `setsid nohup … & disown` does **not** work: it signals the
@@ -107,7 +109,7 @@ DBar (parent) → Plugin Widget → Local state + Services → Reactive UI
 
 ## Upstream Sync
 
-Use `/sync-with-upstream` slash command to sync with upstream DankMaterialShell changes.
+Use `/sync-with-upstream` slash command to sync with upstream DMS changes.
 
 Key customizations to preserve are documented in README.md and `.claude/commands/sync-with-upstream.md`.
 
